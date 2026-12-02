@@ -2560,12 +2560,18 @@ async function loadCouponsFromSupabase(){
   const { SUPABASE_URL, SUPABASE_ANON_KEY } = getConfig();
   if(!SUPABASE_URL || !SUPABASE_ANON_KEY) return false;
   try {
-    const select = 'id,business_id,business_ids,title,description,coupon_code,use_link_url,image_url,discount_label,start_at,end_at,is_active,is_today_coupon,owner_verified_use,sort_order,created_at,notify_emails,notify_phones,delivery_mode,raffle_end_at,winner_count,one_per_email,marketing_opt_in_enabled';
-    const url = `${SUPABASE_URL}/rest/v1/coupons?select=${encodeURIComponent(select)}&is_active=eq.true&order=sort_order.asc.nullslast,end_at.asc.nullslast,created_at.desc.nullslast`;
-    const res = await fetch(url,{
-      headers:{ apikey:SUPABASE_ANON_KEY, Authorization:`Bearer ${SUPABASE_ANON_KEY}` },
+    const select = 'id,business_id,business_ids,title,description,coupon_code,use_link_url,image_url,discount_label,start_at,end_at,is_active,is_today_coupon,owner_verified_use,sort_order,created_at,delivery_mode,raffle_end_at,winner_count,one_per_email,marketing_opt_in_enabled';
+    const read = fields => fetch(SUPABASE_URL+'/rest/v1/coupons?select='+encodeURIComponent(fields)+'&is_active=eq.true&order=sort_order.asc.nullslast,end_at.asc.nullslast,created_at.desc.nullslast',{
+      headers:{apikey:SUPABASE_ANON_KEY,...(SUPABASE_ANON_KEY.startsWith('sb_publishable_')?{}:{Authorization:'Bearer '+SUPABASE_ANON_KEY})},
       cache:'no-store'
     });
+    let res = await read(select);
+    if (res.status===400) {
+      const issue=await res.clone().json().catch(()=>null);
+      if (issue?.code==='42703' && /owner_verified_use/.test(issue.message||'')) {
+        res=await read(select.replace(',owner_verified_use',''));
+      }
+    }
     if(!res.ok) throw new Error(`Coupons ${res.status}`);
     const rows = await res.json();
     // 쿠폰은 연결 업소가 현재 지역 업소 목록에 없더라도 쿠폰 자체 데이터로 노출합니다.
@@ -2596,8 +2602,6 @@ async function loadCouponsFromSupabase(){
       sort_order: row.sort_order == null ? 1000 : Number(row.sort_order),
       createdAt: row.created_at || '',
       created_at: row.created_at || '',
-      notify_emails: row.notify_emails || '',
-      notify_phones: row.notify_phones || '',
       delivery_mode: row.delivery_mode || 'display',
       raffle_end_at: row.raffle_end_at || '',
       winner_count: Number(row.winner_count || 1),
@@ -7170,109 +7174,38 @@ async function submitCouponCampaign(){
 }
 window.confirmCouponUse = confirmCouponUse;
 
+const pendingCouponUses = new Map();
 async function useCouponNow(coupon){
   if(!coupon) throw new Error('쿠폰 정보가 없습니다.');
 
-  const client = getAuthClient();
-  if(!client){
-    throw new Error('Supabase 연결 오류');
+  const couponId=String(coupon.id);
+  const retryKey='dtm-pending-coupon-use:'+couponId;
+  if (!pendingCouponUses.has(couponId)) {
+    let retryId;
+    try { retryId=sessionStorage.getItem(retryKey); } catch {}
+    pendingCouponUses.set(couponId,retryId||crypto.randomUUID());
+    try { sessionStorage.setItem(retryKey,pendingCouponUses.get(couponId)); } catch {}
   }
-
-  const businessId =
-    coupon.business_id ||
-    coupon.businessId ||
-    coupon.biz_id ||
-    coupon.bizId ||
-    null;
-
-  const business = getBiz(businessId);
-
-  console.log('coupon', coupon);
-  console.log('businessId', businessId);
-  console.log('business', business);
-
-  const payload = {
-    coupon_id: coupon.id,
-    business_id: businessId,
-    coupon_title: coupon.title || '',
-    business_name:
-      business?.name_ko ||
-      business?.name ||
-      coupon.business_name ||
-      '',
-    // V177: 쿠폰 사용자의 이메일은 사용자가 쿠폰 신청 시 직접 입력한 값만 기록합니다.
-    // 업소 이메일/전화번호를 사용자 연락처로 대체하지 않습니다.
-    // V241.5:
-    // 일반 표시 쿠폰(display)은 과거 브라우저 localStorage 이메일을 절대 재사용하지 않습니다.
-    // 이메일 즉시발급/응모형만 해당 발급/응모 과정에서 수집된 이메일을 사용할 수 있습니다.
-    // V241.6:
-    // 일반 표시 쿠폰은 고객의 과거 이메일을 재사용하지 않습니다.
-    // 대신 쿠폰 관리자에서 지정한 '사용 알림 이메일'로만 사용 완료 알림을 보냅니다.
-    // 이메일 발급/응모형은 사용자가 직접 입력했던 이메일을 발급 기록에 연결합니다.
-    notify_emails: String(coupon.delivery_mode||'display')==='display'
-      ? String(
-          coupon.notify_emails ||
-          coupon.notifyEmails ||
-          coupon.admin_notify_emails ||
-          ''
-        ).trim()
-      : (()=>{
-          try {
-            return localStorage.getItem(`daltown_coupon_customer_email_${String(coupon.id)}`) || '';
-          } catch (_) {
-            return '';
-          }
-        })(),
-    notify_phones: null,
-    used_by: 'customer',};
-
-  const { error } = await client
-    .from('coupon_redemptions')
-    .insert(payload);
-
-  if(error){
-    throw new Error('쿠폰 사용 저장 실패: ' + error.message);
+  const requestBody=JSON.stringify({coupon_id:couponId,request_id:pendingCouponUses.get(couponId)});
+  const submitUse=()=>fetch('/.netlify/functions/coupon-used-notify',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:requestBody
+  });
+  const response=await submitUse();
+  const result=await response.json().catch(()=>null);
+  if (!response.ok || !result?.ok) {
+    throw new Error(response.status===429?'잠시 후 다시 시도해 주세요.':'쿠폰을 사용할 수 없습니다.');
   }
+  if (result.notification==='pending') void submitUse().catch(()=>{});
+  pendingCouponUses.delete(couponId);
+  try { sessionStorage.removeItem(retryKey); } catch {}
+  coupon.used_count=result.used_count;
 
-  const nextUsedCount=Number(coupon.used_count || 0)+1;
-  const {error:updateError}=await client
-    .from('coupons')
-    .update({used_count:nextUsedCount})
-    .eq('id',coupon.id);
+  const businessId=coupon.business_id||coupon.businessId||coupon.biz_id||coupon.bizId||null;
+  const business=getBiz(businessId);
+  if (businessId) logBusinessActivity(businessId,'coupon_use',{source:'store_confirm',content_id:couponId});
 
-  if(updateError){
-    console.warn('[V241.2] used_count update failed after redemption',updateError);
-  }else{
-    coupon.used_count=nextUsedCount;
-  }
-
-  if(businessId){
-    logBusinessActivity(businessId,'coupon_use',{
-      source:'store_confirm',
-      content_id:String(coupon.id||'')
-    });
-  }
-
-try {
-    const notifyRes = await fetch('/.netlify/functions/coupon-used-notify', {
-        method:'POST',
-        headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify(payload)
-    });
-
-    const notifyText = await notifyRes.text();
-    if(!notifyRes.ok){
-        console.warn('coupon email notify failed', notifyRes.status, notifyText);
-    } else {
-        console.log('coupon email notify result', notifyText);
-    }
-} catch(e){
-    console.warn('coupon email notify error', e);
-}
-
-const useLink = String(coupon.use_link_url || '').trim();
-
-const usedAt=new Date();
+const usedAt=new Date(result.used_at);
 const usedAtText=usedAt.toLocaleString('ko-KR',{
   timeZone:'America/Chicago',
   year:'numeric',month:'2-digit',day:'2-digit',
