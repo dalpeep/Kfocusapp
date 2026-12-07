@@ -3,8 +3,8 @@
   publish = ".public-build"
   functions = "netlify/functions"
   command = "node scripts/release/locked-draft-build.mjs && node scripts/release/build-functions.mjs && node scripts/release/verify-standalone-runtime.mjs"
-  # Preparation branch: skip every Netlify build until separately approved.
-  ignore = "exit 1"
+  # Allow only the explicitly approved coupon draft on this project.
+  ignore = '''if [ "$CONTEXT" = "deploy-preview" ] && [ "$BRANCH" = "dev-issue-184-production-coupon-privacy" ] && [ "$SITE_ID" = "e2667e40-0999-42a3-892b-2b2edff61434" ]; then exit 1; else exit 0; fi'''
 
 [functions]
   included_files = ["node_modules/@supabase/**", "node_modules/@netlify/aws-lambda-compat/**", "node_modules/@netlify/types/**", "node_modules/iceberg-js/**", "node_modules/tslib/**"]
@@ -50,3 +50,6 @@
   for = "/styles.css"
   [headers.values]
     Cache-Control = "no-cache, must-revalidate"
+
+[context.dev-issue-184-production-coupon-privacy]
+  command = "node scripts/release/issue184-draft-build.mjs && node scripts/release/build-functions.mjs && node scripts/release/verify-standalone-runtime.mjs"
