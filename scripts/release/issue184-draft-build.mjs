@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
@@ -8,12 +9,20 @@ import {verify} from './verify-preservation.mjs';
 const baseline=JSON.parse(fs.readFileSync('release-baseline/draft-build.json'));
 const sha=(file,algorithm='sha256')=>createHash(algorithm).update(fs.readFileSync(file)).digest('hex');
 const approvedCouponFiles = new Map(Object.entries({"app-v99.js":"3e40be6a76fa88cd413ea4d3c69563ec007011972876ce5c05c244fcad1897fe","index.html":"20374a2b00d0afd4c30d55f6158f81c8f2131aac155d4d2e809e8dfe857e1cf6","netlify/functions/coupon-used-notify.mjs":"33bce53212cc941cb2e266c9fcdc62a08dcad87c1fff050fa433ebf5071a16d7","admin/index.html":"61aa857d0c6a19b1b30585d06231f8bb1d564af3bafa5c610a85071e554f0d6e","admin/assets/admin.js":"b956dd82da5362b06b14e6cdebdfc41857796630e775b68c7681c23500619679"}));
-const couponDraft = process.env.CONTEXT === 'deploy-preview' &&
-  process.env.BRANCH === 'dev-issue-184-production-coupon-privacy';
+const couponDraft = process.env.CONTEXT === 'production' && process.env.BRANCH === 'main';
+const couponSourceParent = '11f5171f2f6bcf0fd3c8a45ce4673a653526944b';
+const couponTree = '081d5cd67e12792ab0b57127e9ca84e3d0e1653e6638af973221a450f73d3a38';
 let stage='context';
 try {
   if(!couponDraft||process.env.SITE_ID!==baseline.siteId)throw Error();
   stage='approved-source';
+  const git = args => execFileSync('git',args,{encoding:'utf8'});
+  if(git(['rev-parse','HEAD']).trim()!==process.env.COMMIT_REF)throw Error();
+  const parents=git(['cat-file','-p','HEAD']).split('\n').filter(line=>line.startsWith('parent '));
+  if(parents.length!==1||parents[0]!=='parent '+couponSourceParent)throw Error();
+  const tracked=git(['ls-tree','-r','HEAD']).split('\n')
+    .filter(line=>line && !line.endsWith('\tnetlify.toml') && !line.endsWith('\tscripts/release/issue184-draft-build.mjs'));
+  if(createHash('sha256').update(tracked.join('\n')).digest('hex')!==couponTree)throw Error();
   for(const f of baseline.fingerprint)if(sha(f.path)!==((couponDraft && approvedCouponFiles.get(f.path)) || f.sha256))throw Error();
   const ownerFiles=JSON.parse(fs.readFileSync('release-baseline/owner-phase1-public.json'));
   if(new Set(ownerFiles.map(f=>f.path)).size!==ownerFiles.length||
@@ -83,6 +92,12 @@ try {
   }
   stage='public-output';
 
+  const runtimeSecrets=['SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SERVICE_KEY','RESEND_API_KEY','COUPON_NOTIFY_INTERNAL_SECRET']
+    .map(name=>process.env[name]).filter(value=>typeof value==='string'&&value.length>=16).map(value=>Buffer.from(value));
+  for(const file of files){
+    const content=fs.readFileSync(file);
+    if(runtimeSecrets.some(secret=>content.includes(secret)))throw Error();
+  }
   const secretPatterns=[/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/sb_secret_[A-Za-z0-9_-]{20,}/,/postgres(?:ql)?:\/\/[^\s/]+:[^\s@]+@/];
   for(const file of files)if(/\.(?:js|mjs|json|html|txt|toml|ya?ml|sql)$/.test(file)){
     const text=fs.readFileSync(file,'utf8');
