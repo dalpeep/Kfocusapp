@@ -157,6 +157,8 @@
 .v193-rec-go{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:#f59e0b;color:#fff;font-size:22px}
 </style>
 
+  <link rel="stylesheet" href="/ai-search/home.css">
+  <script type="module" src="/ai-search/home.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -171,6 +173,7 @@
         </span>
       </button>
       <button class="icon-btn" id="searchBtn" aria-label="검색"><i data-lucide="search"></i></button>
+      <a class="dtm-ai-header" data-ai-link href="/ai-search/" aria-label="AI 검색"><span aria-hidden="true">✦</span> AI <span class="dtm-ai-new">NEW</span></a>
     </header>
 
     <aside class="side-menu" id="sideMenu" aria-hidden="true">
@@ -294,6 +297,20 @@ onclick="showPage('contact');closeMenu();">
           </div>
           <div class="hero-dots" id="heroDots"></div>
         </section>
+
+        <section class="dtm-ai-home" aria-labelledby="dtm-ai-title">
+          <div class="dtm-ai-home-heading">
+            <h2 id="dtm-ai-title"><span aria-hidden="true">✦</span> <span data-ai-text="title">AI 검색</span> <span class="dtm-ai-new">NEW</span></h2>
+            <button type="button" id="dtm-ai-language" aria-label="Switch search to English">English</button>
+          </div>
+          <p data-ai-text="access">회원가입 없이 무료로 이용하세요.</p>
+          <form id="dtm-ai-home-form" action="/ai-search/">
+            <input id="dtm-ai-home-query" type="search" required maxlength="256" autocomplete="off" aria-label="AI 검색어" placeholder="주말에 가족끼리 갈 만한 식당">
+            <button type="submit" data-ai-text="submit">AI 검색</button>
+          </form>
+          <div class="dtm-ai-examples" id="dtm-ai-examples"></div>
+        </section>
+        <a class="dtm-ai-mobile" data-ai-link href="/ai-search/" aria-label="AI 검색"><span aria-hidden="true">✦</span> AI</a>
 
         <!-- Daily Dallas home: local briefing and recommendations -->
         <section class="v37-ai-home" aria-label="달타운 홈 추천">
