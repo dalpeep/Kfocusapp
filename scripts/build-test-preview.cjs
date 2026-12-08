@@ -39,6 +39,14 @@ function rewrite(folder){
     if(changed!==source)fs.writeFileSync(file,changed);
   }
 }
+const aiPublic=['index.html','ui.js','ui.css','manage.html','manage.js','session.js'];
+const aiOutput=path.join(out,'ai-search');
+fs.mkdirSync(aiOutput);
+for(const name of aiPublic)fs.copyFileSync(path.join(root,'ai-gateway',name),path.join(aiOutput,name));
+const functions=fs.readdirSync(path.join(root,'netlify','test-functions'))
+  .filter(name=>/\.[cm]?js$/.test(name)).map(name=>name.replace(/\.[cm]?js$/,'')).sort();
+const expected='ai-visitor-relay community-admin community-comment-create community-comment-delete community-comment-update community-edit-status community-post-create community-post-delete community-post-extend community-post-owner community-post-sold community-post-update community-upload-authorize config coupon-campaign-admin coupon-campaign-enter coupon-redemptions-admin coupon-used-notify event-winner-admin owner-portal owner-test-ai-search raffle-auto-draw'.split(' ');
+if(JSON.stringify(functions)!==JSON.stringify(expected))throw new Error('Owner-test function inventory mismatch');
 rewrite(out);
 fs.writeFileSync(path.join(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
 console.log('Test Preview static bundle: prepared from allowlisted files');

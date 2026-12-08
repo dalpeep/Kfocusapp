@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 검색 관리</title>
+<link rel="stylesheet" href="/ai-search/ui.css">
+<script src="/ai-search/manage.js" type="module"></script>
+</head>
+<body>
+<main>
+<h1>AI 검색 관리</h1>
+<form id="admin">
+<label id="token-label" for="token">로컬 QA 관리자 토큰</label>
+<input id="token" type="password" autocomplete="off">
+<p><button value="read">사용량 조회</button> <button value="on">켜기</button> <button value="off">끄기</button></p>
+<label for="visitor-limit">방문자당 하루 검색 한도</label>
+<input id="visitor-limit" type="number" min="1" max="100" step="1" value="30">
+<button value="limit">한도 저장</button>
+</form>
+<p id="status" role="status"></p>
+<ul id="usage"></ul>
+</main>
+</body>
+</html>

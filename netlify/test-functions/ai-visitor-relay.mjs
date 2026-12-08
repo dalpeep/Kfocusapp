@@ -1,0 +1,79 @@
+import {proxyProof} from '../../ai-gateway/anonymous-identity.mjs';
+import {ownerTestUrl,productionUrl} from '../../ai-gateway/identity.mjs';
+
+export const config={path:['/ai-search/visitor/visit','/ai-search/visitor/search','/ai-search/visitor-config.json','/ai-search/visitor/admin']};
+const preview=/^https:\/\/(?:[a-z0-9-]+--)?daltownmap-owner-preview\.netlify\.app$/;
+const production=new Set(['https://daltownmap.com','https://www.daltownmap.com']);
+const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
+const deny=(error,status)=>Response.json({error},{status,headers});
+
+async function boundedBody(request) {
+  if (Number(request.headers.get('content-length'))>4096) return null;
+  const reader=request.body?.getReader();
+  const bytes=new Uint8Array(4096);
+  let size=0;
+  while (reader) {
+    const {done,value}=await reader.read();
+    if (done) break;
+    if (size+value.length>bytes.length) { await reader.cancel(); return null; }
+    bytes.set(value,size);
+    size+=value.length;
+  }
+  return new TextDecoder().decode(bytes.subarray(0,size));
+}
+
+export function visitorRelay({env=process.env,fetcher=fetch}={}) {
+  return async (request,context)=>{
+    const url=new URL(request.url);
+    const path={'/ai-search/visitor/visit':'/visit','/ai-search/visitor/search':'/search'}[url.pathname];
+    const project=production.has(url.origin)?productionUrl:preview.test(url.origin)?ownerTestUrl:null;
+    if (url.pathname==='/ai-search/visitor/admin') {
+      if (project!==ownerTestUrl || context.site?.id!=='21f3c767-9c1d-4a8c-9034-1342e6bbf7c5' ||
+          env.SUPABASE_URL?.replace(/\/$/,'')!==project) return deny('disabled',503);
+      const auth=request.headers.get('authorization');
+      if (!auth || auth.length>4096) return deny('session',401);
+      if (!['GET','PUT'].includes(request.method) ||
+          (request.method==='PUT' && request.headers.get('origin')!==url.origin)) return deny('origin_or_method',403);
+      try {
+        const body=request.method==='PUT'?await boundedBody(request):undefined;
+        if (body===null) return deny('size',413);
+        const response=await fetcher(ownerTestUrl+'/functions/v1/ai-gateway-visitor-admin/admin',{
+          method:request.method,body,redirect:'error',signal:AbortSignal.timeout(10000),
+          headers:{authorization:auth,origin:url.origin,'content-type':'application/json'}
+        });
+        if (!response.headers.get('content-type')?.includes('application/json')) return deny('unavailable',503);
+        return new Response(response.body,{status:response.status,headers:{...headers,'content-type':'application/json'}});
+      } catch { return deny('unavailable',503); }
+    }
+    if (url.pathname==='/ai-search/visitor-config.json' && request.method==='GET') {
+      const siteKey=env.AI_GATEWAY_TURNSTILE_SITE_KEY;
+      if (!project || env.SUPABASE_URL?.replace(/\/$/,'')!==project ||
+          !/^[A-Za-z0-9_-]{10,100}$/.test(siteKey||'')) return deny('disabled',503);
+      return Response.json({siteKey},{headers});
+    }
+    if (!path || !project || request.method!=='POST' || request.headers.get('origin')!==url.origin) return deny('origin_or_method',403);
+    if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||'')) return deny('content_type',415);
+    if (!env.AI_GATEWAY_BRIDGE_KEY || env.SUPABASE_URL?.replace(/\/$/,'')!==project) return deny('disabled',503);
+    const cookie=(request.headers.get('cookie')||'').split(';').map(value=>value.trim())
+      .filter(value=>value.startsWith('__Host-dtm-ai-visitor=')).join('; ');
+    if (cookie.length>512) return deny('size',413);
+    try {
+      const body=await boundedBody(request);
+      if (body===null) return deny('size',413);
+      const proof=proxyProof(env.AI_GATEWAY_BRIDGE_KEY).build({ip:context.ip,method:'POST',path,origin:url.origin,body,cookie});
+      const upstream=await fetcher(project+'/functions/v1/ai-gateway-visitor'+path,{
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),body,
+        headers:{origin:url.origin,cookie,'content-type':'application/json',...Object.fromEntries(
+          Object.entries(proof).map(([name,value])=>['x-dtm-proxy-'+name.toLowerCase(),value]))}
+      });
+      const responseHeaders=new Headers(headers);
+      const issued=path==='/visit' && upstream.status===204 && upstream.headers.get('set-cookie');
+      if (issued) responseHeaders.set('set-cookie',issued);
+      if (upstream.status===204) return new Response(null,{status:204,headers:responseHeaders});
+      if (!upstream.headers.get('content-type')?.includes('application/json')) return deny('unavailable',503);
+      responseHeaders.set('content-type','application/json');
+      return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
+    } catch { return deny('unavailable',503); }
+  };
+}
+export default visitorRelay();

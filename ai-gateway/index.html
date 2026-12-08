@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>달타운맵 AI 검색</title>
+<link rel="stylesheet" href="/ai-search/ui.css">
+<script src="/ai-search/ui.js" type="module"></script>
+</head>
+<body>
+<main>
+<label for="language">언어 / Language</label>
+<select id="language"><option value="ko">한국어</option><option value="en">English</option></select>
+<h1 id="heading">달타운맵 AI 검색</h1>
+<form id="search">
+<label id="query-label" for="query">업소, 쿠폰, 이벤트 검색</label>
+<input id="query" required maxlength="256" autocomplete="off" placeholder="예: 달라스 한식당 주차 가능한 곳">
+<p id="privacy">연락처 등 개인정보는 입력하지 마세요.</p>
+<button id="submit">검색</button>
+</form>
+<div id="visitor-challenge"></div>
+<p id="remaining" aria-live="polite"></p>
+<p id="status" role="status"></p>
+<p><a id="general-search" href="/?search=general">일반 검색</a></p>
+<ul id="results"></ul>
+</main>
+</body>
+</html>

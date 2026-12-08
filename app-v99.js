@@ -8564,6 +8564,7 @@ window.DalTownRefreshHome=()=>p009ScheduleRefresh('external',0);
 
 function bindEvents(){
   $('#searchBtn')?.addEventListener('click', ()=>openSearchOverlay());
+  if (new URLSearchParams(location.search).get('search')==='general') openSearchOverlay();
   $('#homeBrand')?.addEventListener('click', ()=>showPage('home'));
   $$('.nav-item').forEach(btn=>btn.addEventListener('click', ()=>showPage(btn.dataset.nav)));
   document.querySelector('[data-board-bottom-back]')?.addEventListener('click', boardBottomBack);
