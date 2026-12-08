@@ -68,7 +68,11 @@ export function visitorRelay({env=process.env,fetcher=fetch}={}) {
       });
       const responseHeaders=new Headers(headers);
       const issued=path==='/visit' && upstream.status===204 && upstream.headers.get('set-cookie');
-      if (issued) responseHeaders.set('set-cookie',issued);
+      const visitorValue=path==='/visit' && upstream.status===204 && upstream.headers.get('x-dtm-visitor-value');
+      if (visitorValue) {
+        if (!/^v1\.[A-Za-z0-9_-]{32}\.\d{10}\.[A-Za-z0-9_-]{43}$/.test(visitorValue)) return deny('unavailable',503);
+        responseHeaders.set('set-cookie','__Host-dtm-ai-visitor='+visitorValue+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=172800');
+      } else if (issued) responseHeaders.set('set-cookie',issued);
       if (upstream.status===204) return new Response(null,{status:204,headers:responseHeaders});
       if (!upstream.headers.get('content-type')?.includes('application/json')) return deny('unavailable',503);
       responseHeaders.set('content-type','application/json');
