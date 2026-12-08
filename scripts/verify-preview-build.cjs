@@ -8,7 +8,7 @@ const secrets={SUPABASE_SERVICE_ROLE_KEY:key('service_role'),COMMUNITY_PASSWORD_
 const env={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,ComSpec:process.env.ComSpec,TEMP:os.tmpdir(),TMP:os.tmpdir(),
  TEST_PREVIEW_MODE:'true',SITE_ID:'synthetic-test',TEST_NETLIFY_SITE_ID:'synthetic-test',SITE_NAME:'daltownmap-owner-preview',
  TEST_SUPABASE_PROJECT_REF:'aaikttogoejfvxbosktg',SUPABASE_URL:'https://aaikttogoejfvxbosktg.supabase.co',
- SUPABASE_ANON_KEY:key('anon'),APP_PUBLIC_URL:'https://daltownmap-owner-preview.netlify.app',COUPON_EMAIL_MODE:'dry-run',...secrets};
+ SUPABASE_ANON_KEY:key('anon'),APP_PUBLIC_URL:'https://daltownmap-owner-preview.netlify.app',COUPON_EMAIL_MODE:'dry-run',AI_GATEWAY_BRIDGE_KEY:'synthetic-owner-test-bridge-qa-only-01',...secrets};
 const out=path.join(root,'test-dist'),scratch=fs.mkdtempSync(path.join(os.tmpdir(),'owner-preview-verify-'));
 const old=path.join(scratch,'previous-output');
 if(fs.existsSync(out))fs.renameSync(out,old);
@@ -28,6 +28,8 @@ function inspect(content){
   const result=spawnSync(process.platform==='win32'?'npm.cmd':'npm',['run','build:test-preview'],{cwd:root,env,encoding:'utf8',shell:process.platform==='win32'});
   assert.equal(result.status,0,'Synthetic npm build failed');
   inspect(result.stdout+result.stderr);
+  assert.ok(result.stdout.includes('Owner-test publish output passed the bridge secret check'));
+  assert.ok(!(result.stdout+result.stderr).includes(env.AI_GATEWAY_BRIDGE_KEY));
   let count=0;
   function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
    const file=path.join(dir,entry.name);

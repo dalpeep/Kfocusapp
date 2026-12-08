@@ -49,4 +49,18 @@ const expected='ai-visitor-relay community-admin community-comment-create commun
 if(JSON.stringify(functions)!==JSON.stringify(expected))throw new Error('Owner-test function inventory mismatch');
 rewrite(out);
 fs.writeFileSync(path.join(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
+const bridgeSecret=process.env.AI_GATEWAY_BRIDGE_KEY;
+if(bridgeSecret){
+  if(Buffer.byteLength(bridgeSecret)<32)throw new Error('Invalid owner-test bridge secret length');
+  const needle=Buffer.from(bridgeSecret);
+  function inspect(folder){
+    for(const entry of fs.readdirSync(folder,{withFileTypes:true})){
+      const file=path.join(folder,entry.name);
+      if(entry.isDirectory())inspect(file);
+      else if(fs.readFileSync(file).includes(needle))throw new Error('Owner-test bridge secret detected in publish output');
+    }
+  }
+  inspect(out);
+  console.log('Owner-test publish output passed the bridge secret check');
+}
 console.log('Test Preview static bundle: prepared from allowlisted files');
