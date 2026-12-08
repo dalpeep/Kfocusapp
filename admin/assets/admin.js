@@ -2836,7 +2836,7 @@ function renderCouponList(items) {
 }
 async function loadCoupons() {
   if (!supabase) return;
-  const { data, error } = await supabase.from('coupons').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false });
+  const { data, error } = await supabase.rpc('read_admin_coupons_contacts_v1');
   if (error) {
     console.warn(error);
     safeText('couponCountText', '오류');
@@ -2885,17 +2885,17 @@ async function saveCoupon() {
 
   let res;
   if (selectedCouponId) {
-    res = await supabase.from('coupons').update(p).eq('id', selectedCouponId).select().single();
+    res = await supabase.from('coupons').update(p).eq('id', selectedCouponId).select('id').single();
   } else {
-    res = await supabase.from('coupons').insert(p).select().single();
+    res = await supabase.from('coupons').insert(p).select('id').single();
   }
   if (res.error && /(raffle_draw_mode|winner_email_image_url)/i.test(String(res.error.message||''))) {
     const fallback={...p};
     delete fallback.raffle_draw_mode;
     delete fallback.winner_email_image_url;
     res = selectedCouponId
-      ? await supabase.from('coupons').update(fallback).eq('id', selectedCouponId).select().single()
-      : await supabase.from('coupons').insert(fallback).select().single();
+      ? await supabase.from('coupons').update(fallback).eq('id', selectedCouponId).select('id').single()
+      : await supabase.from('coupons').insert(fallback).select('id').single();
     if(!res.error){
       alert('쿠폰은 저장되었지만 추첨 방식 저장을 위한 DB 컬럼이 아직 없습니다. ZIP 안의 supabase-v258-raffle-winner-image.sql을 Supabase SQL Editor에서 1회 실행해 주세요. 현재는 수동 추첨으로 처리됩니다.');
     }
@@ -2903,7 +2903,8 @@ async function saveCoupon() {
   if (res.error) return alert(`쿠폰 저장 실패: ${res.error.message}`);
 
   await loadCoupons();
-  if (res.data) fillCouponForm(res.data);
+  const refreshed=coupons.find(row=>String(row.id)===String(res.data?.id));
+  if (refreshed) fillCouponForm(refreshed);
   alert('쿠폰 저장 완료');
 }
 async function deleteCoupon() {
@@ -3103,13 +3104,8 @@ async function loadCouponRedemptions(){
     return;
   }
 
-  const { data, error } = await supabase
-    .from('coupon_redemptions')
-    .select('*')
-    .order('created_at', { ascending:false })
-    .limit(500);
+  const { data, error } = await supabase.rpc('read_admin_coupon_redemptions_v1');
 
-  console.log('coupon redemption data', data);
   console.log('coupon redemption error', error);
 
   if(error){
@@ -6408,7 +6404,7 @@ async function publishAIMarketingDraft(draft, options = {}) {
       notify_phones: null
     };
 
-    const { data: coupon, error } = await supabase.from('coupons').insert(payload).select().single();
+    const { data: coupon, error } = await supabase.from('coupons').insert(payload).select('id').single();
     if (error) throw error;
 
     let dalpick = null;
