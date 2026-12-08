@@ -8,10 +8,11 @@ import {verify} from './verify-preservation.mjs';
 // Build-only harness. Never invoke deployed Functions or run migrations.
 const baseline=JSON.parse(fs.readFileSync('release-baseline/draft-build.json'));
 const sha=(file,algorithm='sha256')=>createHash(algorithm).update(fs.readFileSync(file)).digest('hex');
-const approvedCouponFiles = new Map(Object.entries({"app-v99.js":"3e40be6a76fa88cd413ea4d3c69563ec007011972876ce5c05c244fcad1897fe","index.html":"20374a2b00d0afd4c30d55f6158f81c8f2131aac155d4d2e809e8dfe857e1cf6","netlify/functions/coupon-used-notify.mjs":"33bce53212cc941cb2e266c9fcdc62a08dcad87c1fff050fa433ebf5071a16d7","admin/index.html":"61aa857d0c6a19b1b30585d06231f8bb1d564af3bafa5c610a85071e554f0d6e","admin/assets/admin.js":"b956dd82da5362b06b14e6cdebdfc41857796630e775b68c7681c23500619679"}));
+const approvedCouponFiles = new Map(Object.entries({"app-v99.js":"3e40be6a76fa88cd413ea4d3c69563ec007011972876ce5c05c244fcad1897fe","index.html":"63593f1e59d4afe594a72a671a48f467cbe665b9b6edc36ece05e683485a8a7c","netlify/functions/coupon-used-notify.mjs":"33bce53212cc941cb2e266c9fcdc62a08dcad87c1fff050fa433ebf5071a16d7","admin/index.html":"61aa857d0c6a19b1b30585d06231f8bb1d564af3bafa5c610a85071e554f0d6e","admin/assets/admin.js":"b956dd82da5362b06b14e6cdebdfc41857796630e775b68c7681c23500619679"}));
+const aiMenuFiles = new Map(Object.entries({"ai-search/index.html":"c13fdefb290a73a521eb959e5732bb6cd9d9e5d084f4f3a34f3df111040ce74b","ai-search/off.css":"e40fa7fc340195052bfe97a51d6b92dc7af85674f317904d3532b45f6b8a8958"}));
 const couponDraft = process.env.CONTEXT === 'production' && process.env.BRANCH === 'main';
-const couponSourceParent = '11f5171f2f6bcf0fd3c8a45ce4673a653526944b';
-const couponTree = '081d5cd67e12792ab0b57127e9ca84e3d0e1653e6638af973221a450f73d3a38';
+const couponSourceParent = '45b9dc7e41a9747351e365e6567698e1adfd985d';
+const couponTree = 'd972f58dd321d1bb790ec29978a87632757218cba19d10bab2d1d26d4a8a0944';
 let stage='context';
 try {
   if(!couponDraft||process.env.SITE_ID!==baseline.siteId)throw Error();
@@ -29,6 +30,7 @@ try {
      ownerFiles.some(f=>!/^owner-uuid\/[a-z-]+\.(?:html|css|js)$/.test(f.path)||sha(f.path,'sha256')!==f.sha256))throw Error();
   const preservation=verify();
   console.log(JSON.stringify({stage:'preservation',...preservation}));
+  for(const [file,expected] of aiMenuFiles)if(sha(file)!==expected)throw Error();
   if(process.argv.includes('--verify-only'))process.exit(0);
   stage='public-output';
   const out='.public-build';
@@ -42,6 +44,7 @@ try {
   // Do not publish the new runtime wrappers, diagnostics, tests or migrations.
   for(const f of baseline.files)copy(f.target==='netlify.toml' ? 'release-baseline/issue184-public-netlify.toml' : f.source,f.target);
   for(const f of ownerFiles)copy(f.path,f.path);
+  for(const file of aiMenuFiles.keys())copy(file,file);
   stage='restore-reviewed-seo';
   const snapshot=JSON.parse(gunzipSync(fs.readFileSync('release-baseline/dallas-life-seo.json.gz')));
   for(const [file,bytes] of Object.entries(snapshot.seo)){
@@ -81,11 +84,13 @@ try {
   walk(out);
   stage='published-file-inventory';
   const ownerPaths=new Map(ownerFiles.map(f=>[f.path,f.sha256]));
-  if(files.length!==Object.keys(snapshot.sha1).length+ownerPaths.size)throw Error();
+  if(files.length!==Object.keys(snapshot.sha1).length+ownerPaths.size+aiMenuFiles.size)throw Error();
   for(const file of files){
     const relative=path.relative(out,file).split(path.sep).join('/');
     if(ownerPaths.has(relative)){
       if(Object.hasOwn(snapshot.sha1,relative)||sha(file,'sha256')!==ownerPaths.get(relative))throw Error();
+    }else if(aiMenuFiles.has(relative)){
+      if(Object.hasOwn(snapshot.sha1,relative)||sha(file)!==aiMenuFiles.get(relative))throw Error();
     }else if(couponDraft && approvedCouponFiles.has(relative)){
       if(!Object.hasOwn(snapshot.sha1,relative)||sha(file)!==approvedCouponFiles.get(relative))throw Error();
     }else if(sha(file,'sha1')!==snapshot.sha1[relative])throw Error();
