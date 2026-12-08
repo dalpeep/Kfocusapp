@@ -62,6 +62,10 @@ export function visitorRelay({env,fetcher=fetch}={}) {
         headers:{origin:url.origin,cookie,'content-type':'application/json',...Object.fromEntries(
           Object.entries(proof).map(([name,value])=>['x-dtm-proxy-'+name.toLowerCase(),value]))}
       });
+      if (path==='/search' && !cookie) {
+        const line='issue184-bridge-qa upstream_status='+upstream.status;
+        if (!line.includes(env.AI_GATEWAY_BRIDGE_KEY)) console.info(line);
+      }
       const responseHeaders=new Headers(headers);
       const issued=path==='/visit' && upstream.status===204 && upstream.headers.get('set-cookie');
       const visitorValue=path==='/visit' && upstream.status===204 && upstream.headers.get('x-dtm-visitor-value');
