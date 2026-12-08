@@ -45,7 +45,7 @@ export function proxyProof(secret, clock=Date.now) {
     const ipHash=sign('address',ip);
     const timestamp=String(Math.floor(clock()/1000));
     const nonce=encode(randomBytes(18));
-    return {ipHash,timestamp,nonce,signature:sign('proxy',timestamp,nonce,ipHash,method,path,origin,body,cookie)};
+    return {ipHash,timestamp,nonce,keyConfirm:sign('owner-test-bridge-diagnosis',timestamp,nonce),signature:sign('proxy',timestamp,nonce,ipHash,method,path,origin,body,cookie)};
   }
   function verify({ipHash,timestamp,nonce,signature}, {method,path,origin,body,cookie}) {
     if (!/^\d{10}$/.test(timestamp||'') || !/^[A-Za-z0-9_-]{24}$/.test(nonce||'') ||
