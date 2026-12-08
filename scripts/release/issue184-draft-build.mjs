@@ -9,10 +9,10 @@ import {verify} from './verify-preservation.mjs';
 const baseline=JSON.parse(fs.readFileSync('release-baseline/draft-build.json'));
 const sha=(file,algorithm='sha256')=>createHash(algorithm).update(fs.readFileSync(file)).digest('hex');
 const approvedCouponFiles = new Map(Object.entries({"app-v99.js":"3e40be6a76fa88cd413ea4d3c69563ec007011972876ce5c05c244fcad1897fe","index.html":"63593f1e59d4afe594a72a671a48f467cbe665b9b6edc36ece05e683485a8a7c","netlify/functions/coupon-used-notify.mjs":"33bce53212cc941cb2e266c9fcdc62a08dcad87c1fff050fa433ebf5071a16d7","admin/index.html":"61aa857d0c6a19b1b30585d06231f8bb1d564af3bafa5c610a85071e554f0d6e","admin/assets/admin.js":"b956dd82da5362b06b14e6cdebdfc41857796630e775b68c7681c23500619679"}));
-const aiMenuFiles = new Map(Object.entries({"ai-search/index.html":"c13fdefb290a73a521eb959e5732bb6cd9d9e5d084f4f3a34f3df111040ce74b","ai-search/off.css":"e40fa7fc340195052bfe97a51d6b92dc7af85674f317904d3532b45f6b8a8958"}));
+const aiMenuFiles = new Map(Object.entries({"ai-search/index.html":"dde6b31c61a6865bb046f54423a1cdb1bb3a7276ba185c733bd253434676c581","ai-search/manage.html":"c5d993edc895ee73b63049e0fa67b67268aeeb1069c5bd4147f5d79891ba25b5","ai-search/manage.js":"526f9fddb80f1c94cc9f3313d88d0eeda2ddd8b5213174b187bd3e98c5a9c12f","ai-search/off.css":"e40fa7fc340195052bfe97a51d6b92dc7af85674f317904d3532b45f6b8a8958","ai-search/session.js":"d514af3eb3074737fca3b7470e4e98ffcba9d9082ed9bf3a6f6231aca732e8fb","ai-search/ui.css":"a29bdff82191890436bce406757bdbe6c7570d796dda7d21322031da201a6307","ai-search/ui.js":"6ad8b328b68ec26bcabb83f163f2e2159bf8144a93ae8fcf2c6e5921f9c04502"}));
 const couponDraft = process.env.CONTEXT === 'production' && process.env.BRANCH === 'main';
-const couponSourceParent = '45b9dc7e41a9747351e365e6567698e1adfd985d';
-const couponTree = 'd972f58dd321d1bb790ec29978a87632757218cba19d10bab2d1d26d4a8a0944';
+const couponSourceParent = '6f0dd6fcfa6801d74743a9ec1bdbeb99e002ecc7';
+const couponTree = 'ac712d42c165fab9c60d87bb7936a1f1f7cad4babf10bd52e27c08c600b4d807';
 let stage='context';
 try {
   if(!couponDraft||process.env.SITE_ID!==baseline.siteId)throw Error();
@@ -97,7 +97,7 @@ try {
   }
   stage='public-output';
 
-  const runtimeSecrets=['SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SERVICE_KEY','RESEND_API_KEY','COUPON_NOTIFY_INTERNAL_SECRET']
+  const runtimeSecrets=['SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SERVICE_KEY','RESEND_API_KEY','COUPON_NOTIFY_INTERNAL_SECRET','AI_GATEWAY_BRIDGE_KEY','AI_GATEWAY_OPENAI_API_KEY']
     .map(name=>process.env[name]).filter(value=>typeof value==='string'&&value.length>=16).map(value=>Buffer.from(value));
   for(const file of files){
     const content=fs.readFileSync(file);
