@@ -149,14 +149,18 @@ render();
 const handoffKey='daltownmap.ai-search.handoff.v1';
 const fragment=new URLSearchParams(location.hash.slice(1));
 let incoming=fragment.get('ask');
+let fromHomepage=false;
 if(incoming!==null) history.replaceState(history.state,'',location.pathname+location.search);
 try {
   const handoff=JSON.parse(sessionStorage.getItem(handoffKey));
   sessionStorage.removeItem(handoffKey);
   const age=Date.now()-handoff?.timestamp;
-  if(typeof handoff?.query==='string' && age>=0 && age<120000) incoming=handoff.query;
+  if(typeof handoff?.query==='string' && age>=0 && age<120000){
+    incoming=handoff.query;
+    fromHomepage=true;
+  }
 } catch { /* An unavailable session store does not prevent manually entering a query. */ }
 if(incoming && incoming.length<=256){
   query.value=incoming;
-  byId('search').requestSubmit();
+  if(fromHomepage) byId('search').requestSubmit();
 }
