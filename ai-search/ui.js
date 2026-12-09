@@ -74,6 +74,21 @@ function validity(row,m){
   const range=[translateDate(row.activeFrom),translateDate(row.activeUntil)].filter(Boolean).join(' – ');
   return [m.period+' · '+(range||m.unknownPeriod),row.dailyHours?.join('–')].filter(Boolean).join(' · ');
 }
+const reportedAds=new Set();
+const adVisibility=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    reportAd(entry.target.dataset.adReceipt,'impression');
+    adVisibility.unobserve(entry.target);
+  }
+},{threshold:0.5}):null;
+function reportAd(ticket,action) {
+  const key=action+':'+ticket;
+  if(reportedAds.has(key)) return Promise.resolve();
+  reportedAds.add(key);
+  return fetch('/ai-search/visitor/visit',{method:'POST',credentials:'same-origin',keepalive:true,
+    headers:{'content-type':'application/json'},body:JSON.stringify({ad:{ticket,action}})}).catch(()=>{});
+}
 function render() {
   const m = messages[lang.value];
   document.documentElement.lang=lang.value;
@@ -92,7 +107,13 @@ function render() {
     data?.results.length && unverified.length ? m.unverified(unverified) : '',
     data?.eventsUnavailable && !data?.communityEventsAvailable && state==='noResults' ? '' : m[state]].filter(Boolean).join(' ');
   results.replaceChildren();
-  for (const row of data?.results??[]) {
+  adVisibility?.disconnect();
+  const ads=byId('sponsored-results');
+  ads.replaceChildren();
+  byId('sponsored').hidden=!data?.ads?.length;
+  const sponsoredLabel=lang.value==='en'?'Sponsored':'광고';
+  byId('sponsored-label').textContent=sponsoredLabel;
+  for (const row of [...data?.ads??[],...data?.results??[]]) {
     const item=document.createElement('li');
     if(row.kind!=='communityEvent'){
       const photo=document.createElement('img');
@@ -111,7 +132,7 @@ function render() {
     card.append(title);
     const details=document.createElement('p');
     details.textContent=[row.kind==='discount'?m.discountKind:m[row.kind],row.kind==='business'?'':row.businessName,row.address,row.benefitText||row.discount,
-      data.locationUsed?(Number.isFinite(row.distanceMiles)?m.distance(row.distanceMiles):m.distanceUnknown):'',validity(row,m),row.sponsored?m.ad:'',
+      data.locationUsed?(Number.isFinite(row.distanceMiles)?m.distance(row.distanceMiles):m.distanceUnknown):'',validity(row,m),row.adReceipt?sponsoredLabel:row.sponsored?m.ad:'',
       row.verifiedParking?m.parking:'',row.related?m.related:''].filter(Boolean).join(' · ');
     card.append(details);
     const links=document.createElement('div');
@@ -121,11 +142,20 @@ function render() {
       const link=document.createElement('a');
       link.href=new URL(path,data.site);
       link.textContent=label;
+      if (row.adReceipt) link.addEventListener('click',()=>{
+        void reportAd(row.adReceipt,'impression');
+        void reportAd(row.adReceipt,'click');
+      });
       links.append(link);
     }
     card.append(links);
     item.append(card);
-    results.append(item);
+    if (row.adReceipt) {
+      ads.append(item);
+      item.dataset.adReceipt=row.adReceipt;
+      if (adVisibility) adVisibility.observe(item);
+      else void reportAd(row.adReceipt,'impression');
+    } else results.append(item);
   }
 }
 if (new URLSearchParams(location.search).get('lang')==='en') lang.value='en';

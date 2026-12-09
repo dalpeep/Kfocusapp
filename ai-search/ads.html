@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 검색 광고 관리 · 달타운맵</title>
+<link rel="stylesheet" href="/ai-search/cards.css">
+<script type="module" src="/ai-search/ads.js"></script>
+</head>
+<body><main>
+<p><a href="/admin/">광고 센터로 돌아가기</a></p>
+<h1>AI 검색 광고 관리</h1>
+<p id="ad-status" role="status"></p>
+<label for="campaigns">광고 선택</label><select id="campaigns"><option value="">새 광고</option></select>
+<form id="campaign" hidden>
+<p><label for="business_id">등록 업소</label><select id="business_id" required></select></p>
+<p id="business-scope"></p>
+<p><label for="intent">검색 의도</label><select id="intent"><option value="business">업소</option><option value="coupon">쿠폰</option><option value="discount">할인</option><option value="event">행사</option><option value="promotion">프로모션</option></select></p>
+<p><label for="keywords_ko">한국어 키워드 (쉼표로 구분, 최대 8개)</label><input id="keywords_ko" maxlength="328"></p>
+<p><label for="keywords_en">영어 키워드 (쉼표로 구분, 최대 8개)</label><input id="keywords_en" maxlength="328"></p>
+<p><label for="starts_at">시작 시각 (현재 기기 시간)</label><input id="starts_at" type="datetime-local" required></p>
+<p><label for="ends_at">종료 시각 (현재 기기 시간)</label><input id="ends_at" type="datetime-local" required></p>
+<p><label for="contract">계약 금액 (USD)</label><input id="contract" type="number" min="0" max="1000000" step="0.01" value="0" required></p>
+<p><label for="priority">노출 우선순위 (0–100)</label><input id="priority" type="number" min="0" max="100" value="0" required></p>
+<p><label><input id="enabled" type="checkbox"> 광고 사용</label></p>
+<button id="save">저장</button>
+<button type="button" id="preview" disabled>저장된 광고 미리보기</button>
+<p><label for="since">통계 시작일 (UTC, 선택)</label><input id="since" type="date"></p>
+<p><label for="until">통계 종료일 (UTC, 선택)</label><input id="until" type="date"></p>
+<button type="button" id="stats" disabled>기간 통계 조회</button>
+</form>
+<section id="report" aria-live="polite"></section>
+</main></body></html>
