@@ -8,11 +8,11 @@ import {verify} from './verify-preservation.mjs';
 // Build-only harness. Never invoke deployed Functions or run migrations.
 const baseline=JSON.parse(fs.readFileSync('release-baseline/draft-build.json'));
 const sha=(file,algorithm='sha256')=>createHash(algorithm).update(fs.readFileSync(file)).digest('hex');
-const approvedCouponFiles = new Map(Object.entries({"app-v99.js":"3e40be6a76fa88cd413ea4d3c69563ec007011972876ce5c05c244fcad1897fe","index.html":"e7cbdd1d1e82f1c80bb7424693a6a839e3041433cecf793dc0e398ea54e79835","netlify/functions/coupon-used-notify.mjs":"33bce53212cc941cb2e266c9fcdc62a08dcad87c1fff050fa433ebf5071a16d7","admin/index.html":"61aa857d0c6a19b1b30585d06231f8bb1d564af3bafa5c610a85071e554f0d6e","admin/assets/admin.js":"b956dd82da5362b06b14e6cdebdfc41857796630e775b68c7681c23500619679"}));
+const approvedCouponFiles = new Map(Object.entries({"app-v99.js":"3e40be6a76fa88cd413ea4d3c69563ec007011972876ce5c05c244fcad1897fe","index.html":"13427554b1ddf32ae9c2def99ee24f340b2cfacd84bbaafcc2343caaed702140","netlify/functions/coupon-used-notify.mjs":"33bce53212cc941cb2e266c9fcdc62a08dcad87c1fff050fa433ebf5071a16d7","admin/index.html":"61aa857d0c6a19b1b30585d06231f8bb1d564af3bafa5c610a85071e554f0d6e","admin/assets/admin.js":"b956dd82da5362b06b14e6cdebdfc41857796630e775b68c7681c23500619679"}));
 const aiMenuFiles = new Map(Object.entries({"ai-search/index.html":"32aae0951517921e0c0ed9b6ffddb3e70064c7146bb44680f224488fb5860596","ai-search/manage.html":"c5d993edc895ee73b63049e0fa67b67268aeeb1069c5bd4147f5d79891ba25b5","ai-search/manage.js":"526f9fddb80f1c94cc9f3313d88d0eeda2ddd8b5213174b187bd3e98c5a9c12f","ai-search/off.css":"e40fa7fc340195052bfe97a51d6b92dc7af85674f317904d3532b45f6b8a8958","ai-search/session.js":"d514af3eb3074737fca3b7470e4e98ffcba9d9082ed9bf3a6f6231aca732e8fb","ai-search/ui.css":"a29bdff82191890436bce406757bdbe6c7570d796dda7d21322031da201a6307","ai-search/ui.js":"05539b61a663e4fa31635e30cf247aaeaeb91b3da521d8d52035a68cb1b81b42","ai-search/home.js":"932cc587d6b266f922f5f46672812b7fe28bc6524e8547aa17b8c8019be842cb","ai-search/home.css":"080b071bd5d1c9173439f372c3f705b2ee0144a7a75c7a8d010cc225c82426c4","ai-search/cards.css":"36e9f6556b187ba270afb331c00d50f62c68a8bf79e857801379e1e2d0a98fb6","ai-search/suggestions.mjs":"87330de1d05b2bbe154af20d9aa7d56e32702209ee35e4606e2ce0b4dd516206"}));
 const couponDraft = process.env.CONTEXT === 'production' && process.env.BRANCH === 'main';
-const couponSourceParent = '722f299652d7cd77fca9256267fe6aecf9f91377';
-const couponTree = '1d085503d787e4ff9a55d707b1727b9b5b42a3673cefa66ab115642363680f68';
+const couponSourceParent = 'd08b687a0a423513298e3ccb17a381ab5e340fe5';
+const couponTree = '3d38940585a726fdc2155fabb1ec0851154347f638ae42ce982c3fec4774b9dd';
 let stage='context';
 try {
   if(!couponDraft||process.env.SITE_ID!==baseline.siteId)throw Error();
