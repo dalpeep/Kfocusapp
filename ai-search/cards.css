@@ -30,3 +30,6 @@ a { color:#1747ad; text-underline-offset:.15em; }
 :focus-visible { outline:3px solid #9a5100; outline-offset:2px; }
 [hidden] { display:none!important; }
 @media(max-width:660px) { ul { grid-template-columns:minmax(0,1fr); } }
+.ai-location-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .65rem;margin:.65rem 0;font-size:.85rem;}
+.ai-location-controls p{flex-basis:100%;margin:0;color:var(--muted);}
+.ai-location-controls select,.ai-location-controls button{min-height:44px;}

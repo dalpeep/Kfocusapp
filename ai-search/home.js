@@ -1,4 +1,4 @@
-import {rainyWeather,searchExamples} from './suggestions.mjs?v=186';
+import {rainyWeather,searchExamples} from './suggestions.mjs?v=186-location';
 
 const handoffKey='daltownmap.ai-search.handoff.v1';
 const form=document.querySelector('#dtm-ai-home-form');
@@ -27,9 +27,13 @@ function suggestions() {
   // Reuse the server-cached Dallas forecast already loaded for the home ticker.
   const weather=typeof p123ServerCoreItems==='undefined'?[]:p123ServerCoreItems;
   const dallas=typeof currentRegion==='undefined'||currentRegion==='dallas';
+  const now=Date.now();
+  const hasPromotion=items=>items.some(row=>row.promo_enabled===true && !!row.promo_text && window.DtmDallasTime?.periodActive(row.promo_start_at,row.promo_end_at,now));
   return searchExamples({now:new Date(),language,rotation,previous,rain:dallas&&weather.some(rainyWeather),
     event:dallas&&typeof v245EventPostCount==='function'&&v245EventPostCount()>0,
-    coupon:dallas&&typeof v245RegularCoupons==='function'&&v245RegularCoupons().length>0});
+    coupon:dallas&&typeof v245RegularCoupons==='function'&&v245RegularCoupons().length>0,
+    discount:dallas&&typeof activeDiscountBusinessIds==='function'&&activeDiscountBusinessIds(now).size>0,
+    promotion:dallas&&((typeof businesses!=='undefined'&&hasPromotion(businesses.map(b=>b.map_promotion?{promo_enabled:b.map_promotion.enabled,promo_text:b.map_promotion.text,promo_start_at:b.map_promotion.start_at,promo_end_at:b.map_promotion.end_at}:b)))||(typeof slideRows!=='undefined'&&hasPromotion(slideRows)))});
 }
 function render(){
   const text=copy[language];

@@ -9,8 +9,8 @@ const recipes={
   summer:[['더운 날 시원하게 쉬어 갈 카페','Cafes for a break on a hot day'],['여름에 갈 만한 실내 활동','Find indoor activities for summer']],
   fall:[['가을에 친구들과 만날 카페','Cafes to meet friends this fall'],['가을 나들이 마치고 갈 식당','Restaurants after a fall outing']],
   winter:[['추운 날 따뜻한 음식 먹을 식당','Restaurants for a warm meal on a cold day'],['겨울에 따뜻한 커피 마실 곳','Where can I get a warm coffee this winter?']],
-  event:[['행사','Events'],['달라스 행사','Dallas events']],
-  coupon:[['쿠폰','Coupons'],['달라스 쿠폰','Dallas coupons']]
+  event:[['현재 진행 중인 이벤트','Events happening now'],['이번 주말 행사','Events this weekend'],['내 주변 행사','Events near me']],
+  coupon:[['오늘 사용 가능한 쿠폰','Coupons I can use today'],['내 주변 쿠폰','Coupons near me'],['쿠폰이 있는 식당','Restaurants with coupons']]
 };
 
 const topics={
@@ -29,7 +29,9 @@ const topics={
   education:[['교육 학원','C2 Education'],['학원','Education']],
   business:[['회계사','CPA'],['저렴하게 명함을 만들고 싶어','I want affordable business cards']],
   event:recipes.event,
-  coupon:recipes.coupon
+  coupon:recipes.coupon,
+  discount:[['현재 할인 중인 업소','Current discounts nearby'],['내 주변 할인','Discounts near me']],
+  promotion:[['내 주변 프로모션','Promotions near me'],['현재 진행 중인 프로모션','Current promotions']]
 };
 const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',weekday:'short',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'});
 export function chicagoContext(now) {
@@ -54,7 +56,7 @@ export function rainyWeather(item) {
     !/\b(?:no|without) (?:rain|showers)\b|(?:강우|비)\s*(?:없|가능성\s*없)/i.test(current);
 }
 
-export function searchExamples({now,language='ko',rain=false,event=false,coupon=false,rotation=0,previous=[]}) {
+export function searchExamples({now,language='ko',rain=false,event=false,coupon=false,discount=false,promotion=false,rotation=0,previous=[]}) {
   const {day,month,hour,weekend,time,season}=chicagoContext(now);
   const index=language==='en'?1:0;
   const seed=month*31+day+Math.floor(hour/3);
@@ -66,7 +68,8 @@ export function searchExamples({now,language='ko',rain=false,event=false,coupon=
   const fresh=variants=>variants.find(entry=>!previous.includes(entry.phrase[index]))??variants[0];
   const offset=(seed+rotation)%contextPool.length;
   const current=fresh([...contextPool.slice(offset),...contextPool.slice(0,offset)]);
-  const keys=Object.keys(topics).filter(key=>key!==current.topic && (key!=='event'||event) && (key!=='coupon'||coupon));
+  const available={event,coupon,discount,promotion};
+  const keys=Object.keys(topics).filter(key=>key!==current.topic && available[key]!==false);
   const start=(seed+rotation*2)%keys.length;
   const ordered=[...keys.slice(start),...keys.slice(0,start)];
   const varied=ordered.map(key=>{

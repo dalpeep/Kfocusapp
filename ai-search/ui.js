@@ -34,7 +34,9 @@ const messages = {
     challenge:'자동화 방지 확인을 완료해 주세요.',general:'일반 검색',remaining:n=>'오늘 남은 AI 검색 '+n+'회',disabled:'현재 AI 검색이 꺼져 있습니다.',visitor_limit:'오늘의 검색 횟수를 모두 사용했습니다.',rate_limit:'연결 당 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.',budget:'AI 검색 예산 한도에 도달했습니다.',
     personal_data:'연락처와 링크를 지운 뒤 다시 검색해 주세요.',query:'검색어 길이와 입력을 확인해 주세요.',
     detail:'업소 상세',map:'지도',coupon:'쿠폰',event:'이벤트',business:'업소',ad:'광고',parking:'주차 가능',related:'관련 업소 · 요청하신 서비스 또는 조건은 확인이 필요합니다.',
-    unverified:items=>'확인이 필요한 조건: '+items.join(' · '), conditions:{schedule:'영업시간',suitability:'가족·모임 적합 여부',price:'가격',facility:'시설',language:'이용 가능 언어',coverage:'보험 적용 여부'}},
+    unverified:items=>'확인이 필요한 조건: '+items.join(' · '), conditions:{schedule:'영업시간',suitability:'가족·모임 적합 여부',price:'가격',facility:'시설',language:'이용 가능 언어',coverage:'보험 적용 여부'},
+    region:'검색 지역',allRegions:'전체 서비스 지역',useLocation:'내 위치 사용',clearLocation:'위치 사용 끄기',locating:'위치를 확인하는 중…',locationReady:'가까운 순으로 검색합니다. 거리는 직선거리 근사값입니다.',locationDenied:'위치를 사용할 수 없어 선택한 지역으로 검색합니다.',
+    distance:n=>'약 '+n.toFixed(1)+' mi · 직선거리',distanceUnknown:'거리 미확인',discountKind:'할인',promotion:'프로모션',period:'유효기간',unknownPeriod:'기간 미등록',emptyBenefit:'유효한 혜택을 찾지 못했습니다. 지역을 바꾸거나 일반 검색을 이용해 주세요.'},
   en:{heading:'Daltownmap AI Search',label:'Search businesses, coupons and events',example:'Example: Korean restaurants in Dallas with parking',
     access:'Free to use. No sign-up required.',
     privacy:'Keep contact details and other personal information out of searches.',submit:'Search',loading:'Searching…',noResults:'No matching public listings were found.',
@@ -42,7 +44,9 @@ const messages = {
     challenge:'Complete the verification to search.',general:'Regular search',remaining:n=>n+' AI searches left today',disabled:'AI search is currently off.',visitor_limit:'You have reached today’s search limit.',rate_limit:'Too many requests from this connection. Try again later.',budget:'AI search has reached its budget limit.',
     personal_data:'Remove contact details and links, then try again.',query:'Check the length and characters of your query.',
     detail:'Business details',map:'Map',coupon:'Coupon',event:'Event',business:'Business',ad:'Sponsored',parking:'Parking available',related:'Related listing · Confirm the requested service or condition with the business.',
-    unverified:items=>'Please confirm: '+items.join(' · '), conditions:{schedule:'opening hours',suitability:'suitability for families or groups',price:'prices',facility:'facilities',language:'language availability',coverage:'insurance acceptance'}}
+    unverified:items=>'Please confirm: '+items.join(' · '), conditions:{schedule:'opening hours',suitability:'suitability for families or groups',price:'prices',facility:'facilities',language:'language availability',coverage:'insurance acceptance'},
+    region:'Search region',allRegions:'All service areas',useLocation:'Use my location',clearLocation:'Stop using location',locating:'Checking location…',locationReady:'Results are sorted by proximity. Distances are approximate straight-line distances.',locationDenied:'Location is unavailable. Searches use the selected region.',
+    distance:n=>'About '+n.toFixed(1)+' mi straight line',distanceUnknown:'Distance unavailable',discountKind:'Discount',promotion:'Promotion',period:'Validity',unknownPeriod:'Dates not listed',emptyBenefit:'No current benefits found. Try another region or regular search.'}
 };
 const byId = id=>document.getElementById(id);
 const lang = byId('language');
@@ -54,6 +58,22 @@ let state;
 let data;
 let remaining;
 const dailyLimitCode='visitor_limit';
+const region=byId('search-region');
+const useLocation=byId('use-location');
+let point;
+let locationState;
+try{const selected=localStorage.getItem('region');if(['dallas','colorado'].includes(selected))region.value=selected;}catch{}
+
+function validity(row,m){
+  if(row.kind==='business')return '';
+  const translateDate=value=>{
+    if(!value||/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+    const date=new Date(value);
+    return Number.isFinite(date.getTime())?new Intl.DateTimeFormat(lang.value,{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'}).format(date):'';
+  };
+  const range=[translateDate(row.activeFrom),translateDate(row.activeUntil)].filter(Boolean).join(' – ');
+  return [m.period+' · '+(range||m.unknownPeriod),row.dailyHours?.join('–')].filter(Boolean).join(' · ');
+}
 function render() {
   const m = messages[lang.value];
   document.documentElement.lang=lang.value;
@@ -61,6 +81,10 @@ function render() {
   document.title=m.heading;
   byId('query-label').textContent=m.label;
   query.placeholder=m.example;
+  byId('region-label').textContent=m.region;
+  byId('region-all').textContent=m.allRegions;
+  useLocation.textContent=point?m.clearLocation:m.useLocation;
+  byId('location-status').textContent=m[locationState]??'';
   byId('general-search').textContent=m.general;
   byId('remaining').textContent=Number.isInteger(remaining)?m.remaining(remaining):'';
   const unverified=(data?.unverifiedConditions??[]).map(key=>m.conditions[key]).filter(Boolean);
@@ -86,7 +110,8 @@ function render() {
     title.textContent=(lang.value==='en'&&row.nameEn)||row.name;
     card.append(title);
     const details=document.createElement('p');
-    details.textContent=[m[row.kind],row.kind==='business'?'':row.businessName,row.address,row.discount,row.sponsored?m.ad:'',
+    details.textContent=[row.kind==='discount'?m.discountKind:m[row.kind],row.kind==='business'?'':row.businessName,row.address,row.benefitText||row.discount,
+      data.locationUsed?(Number.isFinite(row.distanceMiles)?m.distance(row.distanceMiles):m.distanceUnknown):'',validity(row,m),row.sponsored?m.ad:'',
       row.verifiedParking?m.parking:'',row.related?m.related:''].filter(Boolean).join(' · ');
     card.append(details);
     const links=document.createElement('div');
@@ -105,6 +130,16 @@ function render() {
 }
 if (new URLSearchParams(location.search).get('lang')==='en') lang.value='en';
 lang.addEventListener('change',render);
+useLocation.addEventListener('click',()=>{
+  if(point){point=undefined;locationState=undefined;render();return;}
+  if(!navigator.geolocation){locationState='locationDenied';render();return;}
+  useLocation.disabled=true;
+  locationState='locating';render();
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+    point={lat:Math.round(coords.latitude*100)/100,lng:Math.round(coords.longitude*100)/100};
+    locationState='locationReady';useLocation.disabled=false;render();
+  },()=>{locationState='locationDenied';useLocation.disabled=false;render();},{enableHighAccuracy:false,timeout:9000,maximumAge:300000});
+});
 byId('search').addEventListener('submit',async event=>{
   event.preventDefault();
   button.disabled=true;
@@ -112,14 +147,14 @@ byId('search').addEventListener('submit',async event=>{
   state='loading';
   render();
   try {
-    const payload={query:query.value,request_id:crypto.randomUUID()};
+    const payload={query:query.value,request_id:crypto.randomUUID(),...(point?{location:point}:{}),...(region.value?{region:region.value}:{})};
     async function search() {
       const response=await visitorRequest('search',payload);
       const result=await response.json();
       if (response.ok) {
         data=result;
         remaining=result.remaining;
-        state=data.results.length?'disclaimer':'noResults';
+        state=data.results.length?'disclaimer':data.benefitSearch?'emptyBenefit':'noResults';
       } else if (result.error===dailyLimitCode) {
         remaining=0;
         state='visitor_limit';
