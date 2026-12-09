@@ -3,25 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>달타운맵 AI 검색</title>
-<link rel="stylesheet" href="/ai-search/ui.css">
+<link rel="stylesheet" href="/ai-search/cards.css">
 <script src="/ai-search/ui.js" type="module"></script>
 </head>
 <body>
+<header class="ai-site-header"><a href="/" aria-label="달타운맵 홈"><img src="/assets/kfocus-icon.png" alt="">DaltownMap</a></header>
 <main>
+<div class="ai-page-top">
+<div><h1 id="heading">달타운맵 AI 검색</h1><p id="access">회원가입 없이 무료로 이용하세요.</p></div>
+<div class="ai-language">
 <label for="language">언어 / Language</label>
 <select id="language"><option value="ko">한국어</option><option value="en">English</option></select>
-<h1 id="heading">달타운맵 AI 검색</h1>
+</div></div>
 <form id="search">
 <label id="query-label" for="query">업소, 쿠폰, 이벤트 검색</label>
+<div class="ai-input-row">
 <input id="query" required maxlength="256" autocomplete="off" placeholder="예: 달라스 한식당 주차 가능한 곳">
-<p id="privacy">연락처 등 개인정보는 입력하지 마세요.</p>
 <button id="submit">검색</button>
+</div>
+<p id="privacy">연락처 등 개인정보는 입력하지 마세요.</p>
 </form>
+<div class="ai-location-controls">
+<label for="search-region" id="region-label">검색 지역</label>
+<select id="search-region"><option value="" id="region-all">전체 서비스 지역</option><option value="dallas">Dallas–Fort Worth</option><option value="colorado">Colorado</option></select>
+<button id="use-location" type="button">내 위치 사용</button>
+<p id="location-status" aria-live="polite"></p>
+</div>
 <div id="visitor-challenge"></div>
 <p id="remaining" aria-live="polite"></p>
 <p id="status" role="status"></p>
 <p><a id="general-search" href="/?search=general">일반 검색</a></p>
+<section id="sponsored" hidden aria-labelledby="sponsored-label"><h2 id="sponsored-label"></h2><ul id="sponsored-results"></ul></section>
 <ul id="results"></ul>
 </main>
 </body>

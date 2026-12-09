@@ -39,7 +39,7 @@ function rewrite(folder){
     if(changed!==source)fs.writeFileSync(file,changed);
   }
 }
-const aiPublic=['index.html','ui.js','ui.css','manage.html','manage.js','session.js'];
+const aiPublic=['index.html','ui.js','ui.css','manage.html','manage.js','session.js','ads.html','ads.js','cards.css'];
 const aiOutput=path.join(out,'ai-search');
 fs.mkdirSync(aiOutput);
 for(const name of aiPublic)fs.copyFileSync(path.join(root,'ai-gateway',name),path.join(aiOutput,name));
