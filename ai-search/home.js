@@ -22,11 +22,12 @@ function openSearch(value) {
 }
 
 let rotation=0;
+let previous=[];
 function suggestions() {
   // Reuse the server-cached Dallas forecast already loaded for the home ticker.
   const weather=typeof p123ServerCoreItems==='undefined'?[]:p123ServerCoreItems;
   const dallas=typeof currentRegion==='undefined'||currentRegion==='dallas';
-  return searchExamples({now:new Date(),language,rotation,rain:dallas&&weather.some(rainyWeather),
+  return searchExamples({now:new Date(),language,rotation,previous,rain:dallas&&weather.some(rainyWeather),
     event:dallas&&typeof v245EventPostCount==='function'&&v245EventPostCount()>0,
     coupon:dallas&&typeof v245RegularCoupons==='function'&&v245RegularCoupons().length>0});
 }
@@ -55,7 +56,11 @@ function render(){
 }
 
 toggle.addEventListener('click',()=>{language=language==='ko'?'en':'ko';render();});
-refresh.addEventListener('click',()=>{rotation++;render();});
+refresh.addEventListener('click',()=>{
+  previous=[...examples.children].map(item=>item.textContent);
+  rotation++;
+  render();
+});
 form.addEventListener('submit',event=>{event.preventDefault();openSearch(input.value);});
 render();
 for(const delay of [1200,4000,10000])setTimeout(render,delay);

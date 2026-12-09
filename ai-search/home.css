@@ -23,6 +23,6 @@
   #page-home { padding-bottom:52px; }
 }
 
-.dtm-ai-example-row {display:flex;align-items:flex-start;gap:.35rem; margin-top:.6rem;}
+.dtm-ai-example-row {display:flex;align-items:start;gap:.45rem; margin-top:.6rem;}
 .dtm-ai-examples {flex:1;min-width:0;margin-top:0;}
-#dtm-ai-refresh {flex:none;min-height:40px;border:1px solid #c5d8f3;border-radius:.65rem;background:#f5f8ff;color:#234676;padding:.2rem .48rem;font-size:.75rem;}
+#dtm-ai-refresh {flex:none;align-self:start;min-height:36px;border:1px solid #c5d8f3;border-radius:.65rem;background:#f5f8ff;color:#234676;padding:.2rem .48rem;font-size:.75rem;}

@@ -1,7 +1,7 @@
 const recipes={
   rain:[['비 오는 날 들를 카페','Coffee shops for a rainy day'],['비 오는 날 가볼 만한 실내 활동','Indoor activities for a rainy day'],['비 오는 날 따뜻한 커피 마실 곳','Where to get a warm coffee on a rainy day']],
   weekend:[['주말에 가족끼리 갈 만한 식당','Where can I take my family for dinner this weekend?'],['주말에 부모님 모시고 식사할 곳','Places to eat with my parents this weekend'],['주말 가족 외식할 곳 추천','Recommend restaurants for a family outing this weekend']],
-  lunch:[['오늘 점심 먹을 식당 추천','Where should I go for lunch today?'],['점심에 갈 만한 한식당','Korean restaurants for lunch'],['동료들과 점심 먹을 곳','Places to have lunch with coworkers']],
+  lunch:[['오늘 점심에 식사할 곳','Where can I eat lunch today?'],['점심에 갈 만한 한식당','Korean restaurants for lunch'],['동료들과 점심 식사할 곳','Where to have lunch with coworkers']],
   morning:[['아침에 들를 카페를 찾아줘','Find a coffee shop for the morning'],['오늘 아침 식사할 곳','Where can I get breakfast today?']],
   evening:[['저녁에 친구들과 모일 식당','Restaurants for dinner with friends'],['오늘 저녁에 갈 식당 추천','Recommend a place for dinner tonight']],
   weekday:[['평일에 동료와 식사할 곳','Find a restaurant for a weekday meal'],['퇴근하고 들를 카페','Coffee shops for after work']],
@@ -9,10 +9,22 @@ const recipes={
   summer:[['더운 날 시원하게 쉬어 갈 카페','Cafes for a break on a hot day'],['여름에 갈 만한 실내 활동','Find indoor activities for summer']],
   fall:[['가을에 친구들과 만날 카페','Cafes to meet friends this fall'],['가을 나들이 마치고 갈 식당','Restaurants after a fall outing']],
   winter:[['추운 날 따뜻한 음식 먹을 식당','Restaurants for a warm meal on a cold day'],['겨울에 따뜻한 커피 마실 곳','Where can I get a warm coffee this winter?']],
-  event:[['이번 주말에 가볼 만한 행사 찾아줘','Find events to explore this weekend'],['달라스에서 가볼 만한 행사 찾아줘','Find events to explore in Dallas']],
-  coupon:[['지금 쓸 수 있는 쿠폰 찾아줘','Find coupons I can use now'],['달라스에서 사용할 쿠폰 찾아줘','Find coupons in Dallas']]
+  event:[['행사','Events'],['달라스 행사','Dallas events']],
+  coupon:[['쿠폰','Coupons'],['달라스 쿠폰','Dallas coupons']]
 };
 
+const topics={
+  dining:recipes.weekend,
+  cafe:[['카페','Coffee'],['베이커리','Bakery']],
+  shopping:[['마트','H Mart'],['아트박스','ARTBOX']],
+  health:[['치과','Dentist'],['치아 교정','Orthodontics']],
+  services:[['청소','Cleaning'],['집 에어컨이 고장 났어','Who can fix my home air conditioner?']],
+  automotive:[['자동차정비','Auto Repair'],['카스오토','Cars Auto']],
+  education:[['교육 학원','C2 Education'],['학원','Education']],
+  business:[['회계사','CPA'],['저렴하게 명함을 만들고 싶어','I want affordable business cards']],
+  event:recipes.event,
+  coupon:recipes.coupon
+};
 const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',weekday:'short',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'});
 export function chicagoContext(now) {
   const parts=Object.fromEntries(clock.formatToParts(now).map(({type,value})=>[type,value]));
@@ -36,21 +48,27 @@ export function rainyWeather(item) {
     !/\b(?:no|without) (?:rain|showers)\b|(?:강우|비)\s*(?:없|가능성\s*없)/i.test(current);
 }
 
-export function searchExamples({now,language='ko',rain=false,event=false,coupon=false,rotation=0}) {
+export function searchExamples({now,language='ko',rain=false,event=false,coupon=false,rotation=0,previous=[]}) {
   const {day,month,hour,weekend,time,season}=chicagoContext(now);
-  const contextual=[rain&&'rain',weekend&&'weekend',time].filter(Boolean);
-  const available=[event&&'event',coupon&&'coupon',season].filter(Boolean);
-  const key=month*31+day+Math.floor(hour/3);
-  const groups=[...new Set([contextual[0],contextual[1]||season,
-    ...(contextual.length>2?contextual.slice(2):[]),...available,time,season,'weekday'])].filter(Boolean);
-  const first=groups.slice(0,2);
-  const rest=groups.slice(2);
-  const start=rest.length?(key+rotation)%rest.length:0;
-  const chosen=[...first,...rest.slice(start),...rest.slice(0,start)].slice(0,3);
   const index=language==='en'?1:0;
-  return chosen.map(group=>{
-    const variants=recipes[group];
-    const seed=group==='event'&&weekend?rotation:key+rotation;
-    return variants[seed%variants.length][index];
+  const seed=month*31+day+Math.floor(hour/3);
+  const context=rain?'rain':weekend?'weekend':time;
+  const seasonalTopic=season==='winter'?'dining':'cafe';
+  const contextTopics={rain:'cafe',weekend:'dining',morning:'cafe',lunch:'dining',evening:'dining',weekday:'dining'};
+  const contextPool=recipes[context].map((phrase,i)=>({phrase,topic:context==='rain'&&i===1?'activity':contextTopics[context]}));
+  if(context==='weekday')contextPool.push({phrase:recipes[season][(seed+rotation)%recipes[season].length],topic:seasonalTopic});
+  const fresh=variants=>variants.find(entry=>!previous.includes(entry.phrase[index]))??variants[0];
+  const offset=(seed+rotation)%contextPool.length;
+  const current=fresh([...contextPool.slice(offset),...contextPool.slice(0,offset)]);
+  const keys=Object.keys(topics).filter(key=>key!==current.topic && (key!=='event'||event) && (key!=='coupon'||coupon));
+  const start=(seed+rotation*2)%keys.length;
+  const ordered=[...keys.slice(start),...keys.slice(0,start)];
+  const varied=ordered.map(key=>{
+    const pool=topics[key].map(phrase=>({phrase,topic:key}));
+    const position=(seed+rotation)%pool.length;
+    return fresh([...pool.slice(position),...pool.slice(0,position)]);
   });
+  const unseen=varied.filter(entry=>!previous.includes(entry.phrase[index])&&entry.phrase[index]!==current.phrase[index]);
+  const diverse=[...unseen,...varied.filter(entry=>!unseen.includes(entry))].slice(0,2);
+  return [current,...diverse].map(entry=>entry.phrase[index]);
 }
