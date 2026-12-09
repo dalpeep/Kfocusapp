@@ -19,7 +19,7 @@ const topics={
   shopping:[['마트','H Mart'],['아트박스','ARTBOX']],
   health:[['치과','Dentist'],['치아 교정','Orthodontics']],
   services:[['청소','Cleaning'],['집 에어컨이 고장 났어','Who can fix my home air conditioner?']],
-  automotive:[['자동차정비','Auto Repair'],['카스오토','Cars Auto']],
+  automotive:[['자동차정비','Auto Repair'],['차량 수리 업체','Car mechanic']],
   education:[['교육 학원','C2 Education'],['학원','Education']],
   business:[['회계사','CPA'],['저렴하게 명함을 만들고 싶어','I want affordable business cards']],
   event:recipes.event,
