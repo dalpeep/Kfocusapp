@@ -14,7 +14,7 @@ const recipes={
 };
 
 const topics={
-  dining:recipes.weekend,
+  dining:[['한식당','Korean restaurants'],['식당','Restaurants']],
   cafe:[['카페','Coffee'],['베이커리','Bakery']],
   shopping:[['마트','H Mart'],['아트박스','ARTBOX']],
   health:[['치과','Dentist'],['치아 교정','Orthodontics']],
