@@ -157,8 +157,8 @@
 .v193-rec-go{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:#f59e0b;color:#fff;font-size:22px}
 </style>
 
-  <link rel="stylesheet" href="/ai-search/home.css">
-  <script type="module" src="/ai-search/home.js"></script>
+  <link rel="stylesheet" href="/ai-search/home.css?v=185">
+  <script type="module" src="/ai-search/home.js?v=185"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -173,7 +173,6 @@
         </span>
       </button>
       <button class="icon-btn" id="searchBtn" aria-label="검색"><i data-lucide="search"></i></button>
-      <a class="dtm-ai-header" data-ai-link href="/ai-search/" aria-label="AI 검색"><span aria-hidden="true">✦</span> AI <span class="dtm-ai-new">NEW</span></a>
     </header>
 
     <aside class="side-menu" id="sideMenu" aria-hidden="true">
@@ -300,15 +299,18 @@ onclick="showPage('contact');closeMenu();">
 
         <section class="dtm-ai-home" aria-labelledby="dtm-ai-title">
           <div class="dtm-ai-home-heading">
-            <h2 id="dtm-ai-title"><span aria-hidden="true">✦</span> <span data-ai-text="title">AI 검색</span> <span class="dtm-ai-new">NEW</span></h2>
+            <h2 id="dtm-ai-title"><span aria-hidden="true">✦</span> <span data-ai-text="title">AI 검색</span></h2>
             <button type="button" id="dtm-ai-language" aria-label="Switch search to English">English</button>
           </div>
           <p data-ai-text="access">회원가입 없이 무료로 이용하세요.</p>
           <form id="dtm-ai-home-form" action="/ai-search/">
-            <input id="dtm-ai-home-query" type="search" required maxlength="256" autocomplete="off" aria-label="AI 검색어" placeholder="주말에 가족끼리 갈 만한 식당">
+            <input id="dtm-ai-home-query" type="search" required maxlength="256" autocomplete="off" aria-label="AI 검색어" placeholder="찾고 싶은 업소나 행사를 입력하세요">
             <button type="submit" data-ai-text="submit">AI 검색</button>
           </form>
-          <div class="dtm-ai-examples" id="dtm-ai-examples"></div>
+          <div class="dtm-ai-example-row">
+            <div class="dtm-ai-examples" id="dtm-ai-examples" aria-live="polite"></div>
+            <button type="button" id="dtm-ai-refresh" aria-label="추천 검색어 바꾸기">↻ <span data-ai-text="refresh">바꾸기</span></button>
+          </div>
         </section>
         <a class="dtm-ai-mobile" data-ai-link href="/ai-search/" aria-label="AI 검색"><span aria-hidden="true">✦</span> AI</a>
 
