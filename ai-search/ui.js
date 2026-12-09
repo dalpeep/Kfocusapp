@@ -34,7 +34,7 @@ const messages = {
     challenge:'자동화 방지 확인을 완료해 주세요.',general:'일반 검색',remaining:n=>'오늘 남은 AI 검색 '+n+'회',disabled:'현재 AI 검색이 꺼져 있습니다.',visitor_limit:'오늘의 검색 횟수를 모두 사용했습니다.',rate_limit:'연결 당 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.',budget:'AI 검색 예산 한도에 도달했습니다.',
     personal_data:'연락처와 링크를 지운 뒤 다시 검색해 주세요.',query:'검색어 길이와 입력을 확인해 주세요.',
     detail:'업소 상세',map:'지도',coupon:'쿠폰',event:'이벤트',business:'업소',ad:'광고',parking:'주차 가능',related:'관련 업소 · 요청하신 서비스 또는 조건은 확인이 필요합니다.',
-    unverified:items=>'확인이 필요한 조건: '+items.join(' · '), conditions:{schedule:'영업시간',suitability:'가족·모임 적합 여부',price:'가격',facility:'시설'}},
+    unverified:items=>'확인이 필요한 조건: '+items.join(' · '), conditions:{schedule:'영업시간',suitability:'가족·모임 적합 여부',price:'가격',facility:'시설',language:'이용 가능 언어',coverage:'보험 적용 여부'}},
   en:{heading:'Daltownmap AI Search',label:'Search businesses, coupons and events',example:'Example: Korean restaurants in Dallas with parking',
     access:'Free to use. No sign-up required.',
     privacy:'Keep contact details and other personal information out of searches.',submit:'Search',loading:'Searching…',noResults:'No matching public listings were found.',
@@ -42,7 +42,7 @@ const messages = {
     challenge:'Complete the verification to search.',general:'Regular search',remaining:n=>n+' AI searches left today',disabled:'AI search is currently off.',visitor_limit:'You have reached today’s search limit.',rate_limit:'Too many requests from this connection. Try again later.',budget:'AI search has reached its budget limit.',
     personal_data:'Remove contact details and links, then try again.',query:'Check the length and characters of your query.',
     detail:'Business details',map:'Map',coupon:'Coupon',event:'Event',business:'Business',ad:'Sponsored',parking:'Parking available',related:'Related listing · Confirm the requested service or condition with the business.',
-    unverified:items=>'Please confirm: '+items.join(' · '), conditions:{schedule:'opening hours',suitability:'suitability for families or groups',price:'prices',facility:'facilities'}}
+    unverified:items=>'Please confirm: '+items.join(' · '), conditions:{schedule:'opening hours',suitability:'suitability for families or groups',price:'prices',facility:'facilities',language:'language availability',coverage:'insurance acceptance'}}
 };
 const byId = id=>document.getElementById(id);
 const lang = byId('language');

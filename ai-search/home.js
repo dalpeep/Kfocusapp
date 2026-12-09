@@ -1,4 +1,4 @@
-import {rainyWeather,searchExamples} from './suggestions.mjs';
+import {rainyWeather,searchExamples} from './suggestions.mjs?v=186';
 
 const handoffKey='daltownmap.ai-search.handoff.v1';
 const form=document.querySelector('#dtm-ai-home-form');
