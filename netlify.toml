@@ -4,7 +4,7 @@
   functions = "netlify/functions"
   command = "node scripts/release/issue184-draft-build.mjs && node scripts/release/build-functions.mjs && node scripts/release/verify-standalone-runtime.mjs"
   # The pinned branch and tree are checked by the dedicated release harness.
-  ignore = '''if [ "$CONTEXT" = "production" ] && [ "$BRANCH" = "main" ] && [ "$SITE_ID" = "e2667e40-0999-42a3-892b-2b2edff61434" ] && git cat-file -p HEAD | grep -qx 'parent 32d80707b3d34e5205fa2a2c32dad74179ef403e'; then exit 1; else exit 0; fi'''
+  ignore = '''if [ "$CONTEXT" = "production" ] && [ "$BRANCH" = "main" ] && [ "$SITE_ID" = "e2667e40-0999-42a3-892b-2b2edff61434" ] && git cat-file -p HEAD | grep -qx 'parent 54a5d53c0cafe242edafa113f04538561a7a355c'; then exit 1; else exit 0; fi'''
 
 [functions]
   included_files = ["node_modules/@supabase/**", "node_modules/@netlify/aws-lambda-compat/**", "node_modules/@netlify/types/**", "node_modules/iceberg-js/**", "node_modules/tslib/**"]
