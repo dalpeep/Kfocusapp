@@ -1,4 +1,4 @@
-import {attachVoiceSearch} from './voice.mjs?v=1';
+import {attachVoiceSearch} from './voice.mjs?v=2';
 import {rainyWeather,searchExamples} from './suggestions.mjs?v=186-location';
 
 const handoffKey='daltownmap.ai-search.handoff.v1';
