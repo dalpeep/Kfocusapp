@@ -1,4 +1,4 @@
-import {attachVoiceSearch} from './voice.mjs?v=2';
+import {attachVoiceSearch} from './voice.mjs?v=3';
 let challengeScript;
 let widget;
 

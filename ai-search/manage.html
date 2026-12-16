@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 검색 관리</title>
 <link rel="stylesheet" href="/ai-search/ui.css">
-<script src="/ai-search/manage.js" type="module"></script>
+<script src="/ai-search/manage.js?v=voice-1" type="module"></script>
 </head>
 <body>
 <main>
@@ -13,7 +13,7 @@
 <form id="admin">
 <label id="token-label" for="token">로컬 QA 관리자 토큰</label>
 <input id="token" type="password" autocomplete="off">
-<p><button value="read">사용량 조회</button> <button value="on">켜기</button> <button value="off">끄기</button></p>
+<p><button value="read">설정 및 사용량 조회</button></p><fieldset><legend>AI 검색 설정</legend><label><input type="checkbox" id="search-enabled" disabled> AI 검색 활성화</label><label><input type="checkbox" id="voice-enabled" disabled> 음성 AI 검색 활성화</label><p id="voice-info">설정을 조회해 주세요.</p><button value="save" disabled id="save-settings">설정 저장</button></fieldset>
 <label for="visitor-limit">방문자당 하루 검색 한도</label>
 <input id="visitor-limit" type="number" min="1" max="100" step="1" value="30">
 <button value="limit">한도 저장</button>
@@ -23,3 +23,4 @@
 </main>
 </body>
 </html>
+
