@@ -179,6 +179,8 @@ function isSingleCityMode() {
 }
 function applyAdminRegionUI() {
     const role = window.ADMIN_ROLE || '';
+    const aiSearchAdminNav = document.getElementById('aiSearchAdminNav');
+    if (aiSearchAdminNav) aiSearchAdminNav.style.display = role === 'super_admin' ? '' : 'none';
     const areaRaw = window.ADMIN_AREA || '';
     const area = areaRaw === 'denver' ? 'colorado' : areaRaw;
 
@@ -4893,7 +4895,7 @@ function clearSlideImage() {
    Events
 --------------------------- */
 function bindEvents() {
-  $$('#adminNav .nav-item').forEach((btn) => {
+  $('#adminNav .nav-item[data-section]').forEach((btn) => {
     btn.addEventListener('click', () => switchSection(btn.dataset.section));
   });
 
