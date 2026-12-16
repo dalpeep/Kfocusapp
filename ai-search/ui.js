@@ -1,3 +1,4 @@
+import {attachVoiceSearch} from './voice.mjs?v=1';
 let challengeScript;
 let widget;
 
@@ -159,7 +160,8 @@ function render() {
   }
 }
 if (new URLSearchParams(location.search).get('lang')==='en') lang.value='en';
-lang.addEventListener('change',render);
+const voice=attachVoiceSearch({input:query,form:byId('search'),getLanguage:()=>lang.value});
+lang.addEventListener('change',()=>{voice.syncLanguage();render();});
 useLocation.addEventListener('click',()=>{
   if(point){point=undefined;locationState=undefined;render();return;}
   if(!navigator.geolocation){locationState='locationDenied';render();return;}

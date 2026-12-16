@@ -1,3 +1,4 @@
+import {attachVoiceSearch} from './voice.mjs?v=1';
 import {rainyWeather,searchExamples} from './suggestions.mjs?v=186-location';
 
 const handoffKey='daltownmap.ai-search.handoff.v1';
@@ -11,6 +12,7 @@ const copy={
   en:{title:'AI Search',access:'Free to use. No sign-up required.',submit:'AI Search',label:'Ask AI Search',toggle:'한국어',toggleLabel:'검색 언어를 한국어로 변경',refresh:'Refresh',refreshLabel:'Refresh suggested searches',placeholder:'Search for a business or event'}
 };
 let language=new URLSearchParams(location.search).get('lang')==='en'?'en':'ko';
+const voice=attachVoiceSearch({input,form,getLanguage:()=>language});
 const destination=()=>'/ai-search/'+(language==='en'?'?lang=en':'');
 
 function openSearch(value) {
@@ -36,6 +38,7 @@ function suggestions() {
     promotion:dallas&&((typeof businesses!=='undefined'&&hasPromotion(businesses.map(b=>b.map_promotion?{promo_enabled:b.map_promotion.enabled,promo_text:b.map_promotion.text,promo_start_at:b.map_promotion.start_at,promo_end_at:b.map_promotion.end_at}:b)))||(typeof slideRows!=='undefined'&&hasPromotion(slideRows)))});
 }
 function render(){
+  voice.syncLanguage();
   const text=copy[language];
   document.querySelector('.dtm-ai-home').lang=language;
   for(const item of document.querySelectorAll('[data-ai-text]'))item.textContent=text[item.dataset.aiText];

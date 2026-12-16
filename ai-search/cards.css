@@ -37,3 +37,10 @@ a { color:#1747ad; text-underline-offset:.15em; }
 .ai-location-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .65rem;margin:.65rem 0;font-size:.85rem;}
 .ai-location-controls p{flex-basis:100%;margin:0;color:var(--muted);}
 .ai-location-controls select,.ai-location-controls button{min-height:44px;}
+
+/* Voice search: compact, accessible, and no change to text search. */
+.dtm-voice-button{display:inline-flex;flex:none;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #aac1dd;border-radius:.65rem;background:#fff;color:#1747ad;cursor:pointer;}
+.dtm-voice-button[aria-pressed="true"]{background:#b91c1c;color:#fff;border-color:#b91c1c;}
+.dtm-voice-button:disabled{opacity:.55;cursor:default;}
+.dtm-voice-button[hidden],.dtm-voice-status[hidden]{display:none!important;}
+.dtm-voice-status{font-size:.76rem;color:#486078;min-height:1.2em;margin:.3rem 0 .2rem!important;}
