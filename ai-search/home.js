@@ -8,8 +8,8 @@ const toggle=document.querySelector('#dtm-ai-language');
 const examples=document.querySelector('#dtm-ai-examples');
 const refresh=document.querySelector('#dtm-ai-refresh');
 const copy={
-  ko:{title:'AI 검색',access:'회원가입 없이 무료로 이용하세요.',submit:'AI 검색',label:'AI 검색어',toggle:'English',toggleLabel:'Switch search to English',refresh:'바꾸기',refreshLabel:'추천 검색어 바꾸기',placeholder:'찾고 싶은 업소나 행사를 입력하세요'},
-  en:{title:'AI Search',access:'Free to use. No sign-up required.',submit:'AI Search',label:'Ask AI Search',toggle:'한국어',toggleLabel:'검색 언어를 한국어로 변경',refresh:'Refresh',refreshLabel:'Refresh suggested searches',placeholder:'Search for a business or event'}
+  ko:{title:'AI 검색',access:'회원가입 없이 무료로 이용하세요.',submit:'AI 검색',label:'AI 검색어',toggle:'English',toggleLabel:'Switch search to English',refresh:'바꾸기',refreshLabel:'추천 검색어 바꾸기',placeholder:'업소나 행사를 검색하세요'},
+  en:{title:'AI Search',access:'Free to use. No sign-up required.',submit:'AI Search',label:'Ask AI Search',toggle:'한국어',toggleLabel:'검색 언어를 한국어로 변경',refresh:'Refresh',refreshLabel:'Refresh suggested searches',placeholder:'Businesses or events'}
 };
 let language=new URLSearchParams(location.search).get('lang')==='en'?'en':'ko';
 const voice=attachVoiceSearch({input,form,getLanguage:()=>language});
