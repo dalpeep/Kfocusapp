@@ -5,22 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 검색 관리</title>
 <link rel="stylesheet" href="/ai-search/ui.css">
-<script src="/ai-search/manage.js?v=voice-1" type="module"></script>
+<style>
+main{max-width:46rem} h1{margin:0 0 .3rem} .description{color:#536779;margin:0 0 1.3rem} #admin{display:grid;gap:1rem;padding:1.25rem} .panel{border:1px solid #dce4ed;border-radius:12px;min-inline-size:0;padding:1rem;margin:0} .panel legend{font-weight:700;padding:0 .4rem} .setting-row{display:flex;align-items:center;gap:.75rem;min-height:52px;padding:.4rem 0;cursor:pointer} .setting-row+ .setting-row{border-top:1px solid #edf1f6} .setting-row input[type="checkbox"]{display:inline-block;flex:0 0 23px;width:23px;height:23px;padding:0;margin:0;accent-color:#205dc7;cursor:pointer} .setting-row .setting-label{flex:1;font-weight:650;min-width:0} .state{font-size:.78rem;background:#e9edf3;color:#526174;padding:.2rem .55rem;border-radius:20px;white-space:nowrap;font-weight:700} .state[data-state=on]{background:#dcfce7;color:#166534} .state[data-state=off]{background:#edf0f4;color:#526174} .state[data-state=pending]{background:#fff0cb;color:#8a5300} .setting-row input:disabled{cursor:not-allowed} button:disabled{opacity:.5;cursor:not-allowed} .help{font-size:.87rem;color:#526579;margin:.65rem 0} #status{min-height:1.5em;color:#304e6a;font-weight:600;margin:.8rem 0} .actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem} .limit-row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap} .limit-row input{width:7rem;margin:0} .usage-title{font-size:1.05rem;margin-bottom:.3rem} .usage-note{margin:0;font-size:.85rem;color:#536779} @media(max-width:420px){main{padding:.8rem} #admin{padding:.85rem} .panel{padding:.75rem} .setting-row{gap:.5rem} .setting-label{font-size:.95rem}}
+</style>
+<script src="/ai-search/manage.js?v=voice-admin-189" type="module"></script>
 </head>
 <body>
 <main>
 <h1>AI 검색 관리</h1>
+<p class="description">문자 및 음성 검색을 관리하고 이용량을 확인합니다.</p>
 <form id="admin">
-<label id="token-label" for="token">로컬 QA 관리자 토큰</label>
-<input id="token" type="password" autocomplete="off">
-<p><button value="read">설정 및 사용량 조회</button></p><fieldset><legend>AI 검색 설정</legend><label><input type="checkbox" id="search-enabled" disabled> AI 검색 활성화</label><label><input type="checkbox" id="voice-enabled" disabled> 음성 AI 검색 활성화</label><p id="voice-info">설정을 조회해 주세요.</p><button value="save" disabled id="save-settings">설정 저장</button></fieldset>
-<label for="visitor-limit">방문자당 하루 검색 한도</label>
-<input id="visitor-limit" type="number" min="1" max="100" step="1" value="30">
-<button value="limit">한도 저장</button>
+<div id="token-wrap"><label id="token-label" for="token">로컬 QA 관리자 토큰</label>
+<input id="token" type="password" autocomplete="off"></div>
+<div class="actions"><button value="read">설정 및 사용량 조회</button></div>
+<fieldset class="panel"><legend>AI 검색 설정</legend>
+<label class="setting-row" for="search-enabled"><input type="checkbox" id="search-enabled" disabled><span class="setting-label">AI 검색 활성화</span><span class="state" id="master-state">조회 필요</span></label>
+<label class="setting-row" for="voice-enabled"><input type="checkbox" id="voice-enabled" disabled><span class="setting-label">음성 AI 검색 활성화</span><span class="state" id="voice-state">조회 필요</span></label>
+<p class="help" id="voice-info">설정을 먼저 조회해 주세요.</p>
+<p class="help" id="pending-info" aria-live="polite"></p>
+<div class="actions"><button value="save" disabled id="save-settings">설정 저장</button></div>
+</fieldset>
+<fieldset class="panel"><legend>문자 AI 검색 한도</legend>
+<label for="visitor-limit">방문자당 하루 검색 횟수</label>
+<div class="limit-row"><input id="visitor-limit" type="number" min="1" max="100" step="1" disabled><button value="limit" id="save-limit" disabled>한도 저장</button></div>
+</fieldset>
 </form>
 <p id="status" role="status"></p>
+<h2 class="usage-title">문자 AI 검색 사용량</h2>
+<p class="usage-note">음성 인식 사용료는 별도 제한이 적용됩니다.</p>
 <ul id="usage"></ul>
 </main>
 </body>
 </html>
-
