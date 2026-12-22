@@ -4895,7 +4895,7 @@ function clearSlideImage() {
    Events
 --------------------------- */
 function bindEvents() {
-  $('#adminNav .nav-item[data-section]').forEach((btn) => {
+  document.querySelectorAll('#adminNav .nav-item[data-section]').forEach((btn) => {
     btn.addEventListener('click', () => switchSection(btn.dataset.section));
   });
 
@@ -11899,19 +11899,19 @@ setTimeout(ensureV232RotationSyncNote,1500);
 let v234FairnessDays = 30;
 
 function v234DateKeyAdd(baseKey, offset){
-  const [y,m,d]=String(baseKey||adsDallasDateKey()).split('-').map(Number);
+  const [y,m,d]=String(baseKey||todayKey()).split('-').map(Number);
   const dt=new Date(Date.UTC(y,m-1,d+Number(offset||0),12,0,0));
   return new Intl.DateTimeFormat('en-CA',{
     timeZone:'America/Chicago',
     year:'numeric',month:'2-digit',day:'2-digit'
   }).format(dt);
 }
-function v234GroupCandidates(section, allRows, dateKey=adsDallasDateKey()){
-  const rows=(allRows||[]).filter(b=>b&&b.status!=='hidden'&&b.listing_visible!==false);
+function v234GroupCandidates(section, allRows, dateKey=todayKey()){
+  const rows=(allRows||[]).filter(b=>adsV236PublicActive(b));
   if(section==='free'){
     // V235: 추천/신규/인기 그룹 지정과 무관한 '무료 전체 풀'.
     // 해당 날짜에 paid_active 광고가 유효하지 않은 활성 업소만 포함합니다.
-    return rows.filter(b=>!adsPaidActiveOnDay(b,dateKey));
+    return rows.filter(b=>!paidActiveOnDate(b,dateKey));
   }
   if(section==='featured') return rows.filter(b=>b.is_featured===true);
   if(section==='new') return rows.filter(b=>b.is_new===true);
@@ -11930,13 +11930,13 @@ function v234FairnessRating(stats){
   return {label:'불균형',cls:'bad',spread,avg};
 }
 function v234BuildFairnessStats(section, days){
-  const allRows=(allBusinesses||[]).filter(b=>b&&b.status!=='hidden'&&b.listing_visible!==false);
-  const candidates=v234GroupCandidates(section,allRows,adsDallasDateKey());
+  const allRows=(businessesRegion===getAppRegion()?businesses:[]).filter(b=>adsV236PublicActive(b));
+  const candidates=v234GroupCandidates(section,allRows,todayKey());
   const map=new Map(candidates.map(b=>[String(b.id),{
-    id:String(b.id), name:b.name||b.id, area:b.area||b.region||'',
+    id:String(b.id), name:b.name_ko||b.name_en||b.name||b.id, area:b.area||b.region||'',
     exposures:0, first:0, lastDate:'—', positions:[], dates:[]
   }]));
-  const base=adsDallasDateKey();
+  const base=todayKey();
 
   for(let i=0;i<days;i++){
     const dateKey=v234DateKeyAdd(base,i);
@@ -11947,15 +11947,15 @@ function v234BuildFairnessStats(section, days){
       // 실제 앱에 향후 '무료 순환 슬롯'을 붙일 때 그대로 사용할 수 있는 기준입니다.
       const freeRows=v234GroupCandidates('free',allRows,dateKey);
       dayRows=[...freeRows].sort((a,b)=>
-        adsHash32(`${dateKey}|free|${a.id}`)-adsHash32(`${dateKey}|free|${b.id}`)
+        adSeededRandom(`${dateKey}|free|${a.id}`)-adSeededRandom(`${dateKey}|free|${b.id}`)
       ).slice(0,6);
     }else{
-      dayRows=(pickRotation(section,dateKey,allRows,6).rows||[]);
+      dayRows=(pickRotation(allRows,section,6,dateKey,allRows)||[]);
     }
     dayRows.forEach((b,idx)=>{
       const key=String(b.id);
       if(!map.has(key)){
-        map.set(key,{id:key,name:b.name||b.id,area:b.area||b.region||'',exposures:0,first:0,lastDate:'—',positions:[],dates:[]});
+        map.set(key,{id:key,name:b.name_ko||b.name_en||b.name||b.id,area:b.area||b.region||'',exposures:0,first:0,lastDate:'—',positions:[],dates:[]});
       }
       const s=map.get(key);
       s.exposures++;
