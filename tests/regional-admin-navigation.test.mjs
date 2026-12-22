@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const js=readFileSync(new URL('../admin/assets/admin.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../admin/index.html',import.meta.url),'utf8');
-const expected=['business','coupon','couponRedemptions','slide','banners','requests','board','communityAdmin'];
+const expected=['business','coupon','couponRedemptions','slide','banners','popup','requests','board','communityAdmin'];
 function policy(role,area='dallas'){
  const ctx={window:{ADMIN_ROLE:role,ADMIN_AREA:area},getConfig:()=>({APP_REGION:'dallas'}),getAppCity:()=> 'dallas'};
  vm.createContext(ctx);
@@ -13,7 +13,7 @@ function policy(role,area='dallas'){
  vm.runInContext(js.slice(start,end),ctx);
  return ctx;
 }
-test('regional role sees only the eight operational sections, including dynamic community',()=>{
+test('regional role sees only the nine operational sections, including dynamic community',()=>{
  const ctx=policy('regional_editor');
  for(const name of expected)assert.equal(vm.runInContext('canOpenAdminSection('+JSON.stringify(name)+')',ctx),true,name);
  const nav=[...html.matchAll(/class="nav-item[^"]*"[^>]*data-section="([^"]+)"/g)].map(m=>m[1]);
