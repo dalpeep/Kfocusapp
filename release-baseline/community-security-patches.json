@@ -1,5 +1,5 @@
 {
-  "purpose": "Approved authorization fix, including identical retained Native cleanup helper copy",
+  "purpose": "Approved authorization fix, including identical retained Native cleanup helper copy; Approved regional coupon access guards",
   "patches": [
     {
       "path": "netlify/legacy-functions/community-admin.js",
@@ -20,6 +20,16 @@
       "path": "netlify/legacy-functions/community-post-owner.js",
       "baselineSha256": "36d46fbac55f1bb491fb302bac854158461a68a740c332719d8ad8600f2540d8",
       "sha256": "81cbf75a93e7a9a04e6d78e10e144a1526e72292854dff6ea8a4b58d6d8fa7b6"
+    },
+    {
+      "path": "netlify/legacy-functions/coupon-campaign-admin.js",
+      "baselineSha256": "f15b2f6901f1d3ef98b4280c379fbb1cdcb983700d6bb54ffa20cf2b8ff20ac3",
+      "sha256": "c1be27f3b9d1673735262019ed836d261a4dfa5ab0c200f19e055a45002ebcaa"
+    },
+    {
+      "path": "netlify/legacy-functions/coupon-redemptions-admin.js",
+      "baselineSha256": "36754fd5cf6ed8c8b7480829d81dd27941d5dc25aa8dd8e7013ea71a011dcc86",
+      "sha256": "6710373f018437ee3448e39174baffaa1f258859a0f39b4e4ccc9e52e6b286a7"
     }
   ]
 }
