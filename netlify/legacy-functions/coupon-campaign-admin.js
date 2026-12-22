@@ -1,13 +1,23 @@
 const {json,rest,code,sendEmail,getCoupon,getBusiness,verifyAdmin}=require('./coupon-campaign-lib');
+function isGlobalCouponAdmin(profile) {
+  return ['super_admin','admin'].includes(String(profile?.role || ''));
+}
+function canManageCoupon(profile,coupon){
+  if(isGlobalCouponAdmin(profile)) return true;
+  const area=String(profile?.area||'').trim().toLowerCase();
+  const region=String(coupon?.region||coupon?.area||'').trim().toLowerCase();
+  return ['regional_editor','regional_admin'].includes(String(profile?.role||'')) && !!area && area!=='all' && area===region;
+}
 async function rows(couponId){return await rest(`coupon_entries?select=*&coupon_id=eq.${encodeURIComponent(String(couponId))}&order=created_at.desc&limit=2000`)}function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}async function issue(row,coupon,bizName){const now=new Date().toISOString();const cc=row.coupon_code||code('WIN',8);await rest(`coupon_entries?id=eq.${encodeURIComponent(row.id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'winner',coupon_code:cc,won_at:now,issued_at:now,updated_at:now})});await sendEmail({to:row.email,subject:`🎉 당첨! ${coupon.title||'DalTownMap 이벤트'}`,title:'축하합니다! 이벤트에 당첨되었습니다.',bodyLines:[coupon.title||'DalTownMap 이벤트',bizName?`${bizName}에서 사용할 수 있는 당첨 쿠폰입니다.`:'',coupon.discount_label||coupon.description||'당첨 혜택을 확인해 주세요.',coupon.end_at?`사용 종료: ${new Date(coupon.end_at).toLocaleString('ko-KR',{timeZone:'America/Chicago'})}`:''].filter(Boolean),codeLabel:'WINNER COUPON',codeValue:cc,buttonUrl:process.env.APP_PUBLIC_URL||'https://daltownmap.com',imageUrl:coupon.winner_email_image_url||coupon.email_image_url||coupon.image_url||''});await rest(`coupon_entries?id=eq.${encodeURIComponent(row.id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({emailed_at:new Date().toISOString(),updated_at:new Date().toISOString()})});return{...row,status:'winner',coupon_code:cc}}
-exports.handler=async(event)=>{if(event.httpMethod==='OPTIONS')return json(200,{ok:true});if(event.httpMethod!=='POST')return json(405,{ok:false,error:'POST only'});try{await verifyAdmin(event);const b=JSON.parse(event.body||'{}');const action=String(b.action||'list');
+exports.handler=async(event)=>{if(event.httpMethod==='OPTIONS')return json(200,{ok:true});if(event.httpMethod!=='POST')return json(405,{ok:false,error:'POST only'});try{const {profile}=await verifyAdmin(event);const b=JSON.parse(event.body||'{}');const action=String(b.action||'list');
 
 if(action==='list_all'){
+  if(!isGlobalCouponAdmin(profile))return json(403,{ok:false,error:'전체 기록은 총괄 관리자만 조회할 수 있습니다.'});
   const entries=await rest('coupon_entries?select=*&order=created_at.desc&limit=2000');
   return json(200,{ok:true,entries:Array.isArray(entries)?entries:[]});
 }
 
-const couponId=String(b.coupon_id||'').trim();if(!couponId)return json(400,{ok:false,error:'coupon_id가 필요합니다.'});const coupon=await getCoupon(couponId);if(!coupon)return json(404,{ok:false,error:'쿠폰을 찾을 수 없습니다.'});const biz=await getBusiness(coupon.business_id);const bizName=biz?.name_ko||biz?.name||biz?.name_en||'';if(action==='list'){const r=await rows(couponId);return json(200,{ok:true,coupon,stats:{total:r.length,entered:r.filter(x=>x.status==='entered').length,winners:r.filter(x=>['winner','coupon_issued','redeemed'].includes(x.status)).length,redeemed:r.filter(x=>x.status==='redeemed').length,marketing_opt_in:r.filter(x=>x.marketing_opt_in===true).length},entries:r})}if(action==='draw'){
+const couponId=String(b.coupon_id||'').trim();if(!couponId)return json(400,{ok:false,error:'coupon_id가 필요합니다.'});const coupon=await getCoupon(couponId);if(!coupon)return json(404,{ok:false,error:'쿠폰을 찾을 수 없습니다.'});if(!canManageCoupon(profile,coupon))return json(403,{ok:false,error:'담당 지역의 쿠폰만 관리할 수 있습니다.'});const biz=await getBusiness(coupon.business_id);const bizName=biz?.name_ko||biz?.name||biz?.name_en||'';if(action==='list'){const r=await rows(couponId);return json(200,{ok:true,coupon,stats:{total:r.length,entered:r.filter(x=>x.status==='entered').length,winners:r.filter(x=>['winner','coupon_issued','redeemed'].includes(x.status)).length,redeemed:r.filter(x=>x.status==='redeemed').length,marketing_opt_in:r.filter(x=>x.marketing_opt_in===true).length},entries:r})}if(action==='draw'){
   if(String(coupon.delivery_mode||'')!=='raffle')return json(400,{ok:false,error:'추첨형 쿠폰이 아닙니다.'});
   const r=await rows(couponId);
   const target=Math.max(1,Math.min(500,Number(coupon.winner_count||1)));

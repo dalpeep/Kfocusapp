@@ -17,7 +17,7 @@
   <script src="/assets/request-coordinator.js?v=1"></script>
   <script src="/assets/pagination.js?v=1"></script>
   <script src="/assets/home-selection.js?v=issue152-ranked-home"></script>
-  <script type="module" src="assets/admin.js?v=regional-nav-192"></script>
+  <script type="module" src="assets/admin.js?v=regional-brand-193"></script>
   <script type="module" src="assets/event-routines.js?v=86.0-alert-business-fallback"></script>
   <script type="module" src="assets/newsroom-test.js?v=59.0"></script>
   <script type="module" src="assets/ai-studio.js?v=24.1.0"></script>
@@ -111,6 +111,8 @@ html[data-dtm-admin-role="regional_editor"] #adminNav .nav-item:not(:is([data-se
 html[data-dtm-admin-role="regional_editor"] .admin-section:not(:is(#section-business,#section-coupon,#section-couponRedemptions,#section-slide,#section-banners,#section-requests,#section-board,#section-communityAdmin)),
 html[data-dtm-admin-role="regional_editor"] #adminNav .nav-group-title,
 html[data-dtm-admin-role="regional_editor"] #adminBuildMarker { display:none !important; }
+html:not([data-dtm-admin-role="super_admin"]) :is(.ai-guide-panel,#v244TodayAdmin) { display:none !important; }
+html[data-dtm-admin-role="regional_editor"] :is(label:has(#regionFilter),label:has(#region),label:has(#board_region),label:has(#bnRegion)) { display:none !important; }
 #regionalAdminScope { display:none; }
 html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block; color:inherit; font-weight:700; padding:8px 12px; }
 </style>
@@ -594,7 +596,7 @@ html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block;
               <label class="field"><span>상세 업종 *</span><select id="subcategory" disabled><option value="">먼저 지도 대분류를 선택하세요</option></select><small class="muted">대분류에 맞는 고정 목록에서만 선택할 수 있습니다.</small></label>
               <label class="field full"><span>검색 키워드</span><input id="search_keywords" type="text" placeholder="예: 커피, 빵집, 케이크, 건강기기" /><small class="muted">쉼표로 구분하세요. 검색에만 사용됩니다.</small></label>
               <input id="category_ko" type="hidden" />
-              <label class="field"><span>지역(area)</span><input id="area" type="text" placeholder="Aurora, Denver" /></label>
+              <label class="field"><span>지역(area)</span><input id="area" type="text" placeholder="Aurora, Denver" data-regional-placeholder="도시 또는 지역명" /></label>
               <label class="field"><span>region</span><select id="region"><option value="colorado">colorado</option><option value="dallas">dallas</option></select></label>
               <label class="field"><span>전화번호</span><input id="phone" type="text" /></label>
               <label class="field"><span>웹사이트 주소 (선택)</span><input id="website" type="url" placeholder="https://example.com" /></label>
@@ -1491,13 +1493,13 @@ html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block;
 
               <label class="field full"><span>대표 이미지 URL</span><input id="board_image_url" type="url" placeholder="https://..." /></label>
               <div class="field full upload-block image-manager-box">
-                <span>달라스 가이드 대표 이미지</span>
+                <span data-regional-text="가이드 대표 이미지">달라스 가이드 대표 이미지</span>
                 <div class="upload-row">
                   <button id="boardAiImageBtn" class="btn ghost" type="button">AI 이미지 생성</button>
                   <button id="boardAiRegenerateBtn" class="btn ghost" type="button">AI 다시 생성</button>
                 </div>
                 <label class="field full"><span>AI 이미지 수정 요청</span><input id="board_image_instruction" type="text" placeholder="예: 텍사스 운전면허와 DMV를 상징하는 깔끔한 이미지, 글자 없이" /></label>
-                <div id="boardImageStatus" class="tiny muted">달라스 가이드뿐 아니라 다른 게시글에도 사용할 수 있습니다.</div>
+                <div data-regional-text="다른 게시글에도 사용할 수 있습니다." id="boardImageStatus" class="tiny muted">달라스 가이드뿐 아니라 다른 게시글에도 사용할 수 있습니다.</div>
               </div>
               <div id="boardImagePreviewWrap" class="field full dalpick-image-preview-wrap" hidden><span>대표 이미지 미리보기</span><img id="boardImagePreview" class="dalpick-image-preview" alt="게시글 대표 이미지 미리보기"></div>
 			  <label class="field full">
@@ -1555,7 +1557,7 @@ html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block;
                   <label class="field"><span>행사 장소명</span><input id="board_venue_name" type="text" placeholder="예: Carrollton Convention Center" /></label>
                 </div>
                 <div class="board-extra-fields" data-board-fields="news">
-                  <label class="field"><span>작성자</span><input id="board_author_name" type="text" placeholder="달타운맵 편집부" /></label>
+                  <label class="field"><span>작성자</span><input id="board_author_name" type="text" placeholder="달타운맵 편집부" data-regional-placeholder="운영팀" /></label>
                   <label class="field"><span>출처명</span><input id="board_source_name" type="text" placeholder="선택" /></label>
                   <label class="field full"><span>수집 원문(관리자 확인용·비공개)</span><input id="board_source_url" type="url" placeholder="내부 근거 자료로만 보관" /></label>
                 </div>
@@ -1576,8 +1578,8 @@ html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block;
               <label class="field"><span>버튼 링크</span><input id="board_external_url" type="url" placeholder="https://..." /></label>
               <label class="field checkbox-line"><input id="board_is_pinned" type="checkbox" /><span>게시물 고정</span></label>
               <label class="field"><span>고정 순서</span><input id="board_pin_order" type="number" min="1" value="999" /><small class="muted">숫자가 작을수록 먼저 표시됩니다.</small></label>
-              <label class="field checkbox-line"><input id="board_is_alert_notice" type="checkbox" /><span>달타운 공지</span></label>
-              <label class="field"><span>공지 순서</span><input id="board_alert_order" type="number" min="1" value="999" /><small class="muted">체크하면 파란 달타운 알림에 표시됩니다. 숫자가 작을수록 먼저 나옵니다.</small></label>
+              <label class="field checkbox-line"><input id="board_is_alert_notice" type="checkbox" /><span data-regional-text="메인 공지">달타운 공지</span></label>
+              <label class="field"><span>공지 순서</span><input id="board_alert_order" type="number" min="1" value="999" /><small class="muted" data-regional-text="체크하면 메인 알림에 표시됩니다. 숫자가 작을수록 먼저 나옵니다.">체크하면 파란 달타운 알림에 표시됩니다. 숫자가 작을수록 먼저 나옵니다.</small></label>
               <label class="field checkbox-line"><input id="board_home_pinned" type="checkbox" /><span>메인 커뮤니티 고정</span></label>
               <label class="field checkbox-line"><input id="board_is_active" type="checkbox" checked /><span>활성</span></label>
             </form>

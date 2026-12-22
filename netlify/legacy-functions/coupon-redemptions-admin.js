@@ -1,5 +1,14 @@
-const { json, rest, verifyAdmin } = require('./coupon-campaign-lib');
+const { json, rest, verifyAdmin, getCoupon } = require('./coupon-campaign-lib');
 
+function isGlobalCouponAdmin(profile) {
+  return ['super_admin','admin'].includes(String(profile?.role || ''));
+}
+function canManageCoupon(profile,coupon){
+  if(isGlobalCouponAdmin(profile)) return true;
+  const area=String(profile?.area||'').trim().toLowerCase();
+  const region=String(coupon?.region||coupon?.area||'').trim().toLowerCase();
+  return ['regional_editor','regional_admin'].includes(String(profile?.role||'')) && !!area && area!=='all' && area===region;
+}
 function cleanIds(value) {
   const input = Array.isArray(value) ? value : [value];
   return [...new Set(input.map(v => String(v || '').trim()).filter(Boolean))].slice(0, 300);
@@ -18,7 +27,7 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { ok: false, error: 'POST only' });
 
   try {
-    await verifyAdmin(event);
+    const {profile}=await verifyAdmin(event);
     const body = JSON.parse(event.body || '{}');
     const action = String(body.action || '').trim();
 
@@ -29,6 +38,15 @@ exports.handler = async (event) => {
     const ids = cleanIds(action === 'delete' ? body.id : body.ids);
     if (!ids.length) return json(400, { ok: false, error: '삭제할 사용 내역 ID가 없습니다.' });
 
+    // Authorize every requested record before any mutation, including mixed batches.
+    if (!isGlobalCouponAdmin(profile)) {
+      for (const id of ids) {
+        const rows = await rest(`coupon_redemptions?select=coupon_id&id=eq.${encodeURIComponent(id)}&limit=1`);
+        const row = Array.isArray(rows) ? rows[0] : null;
+        const coupon = row?.coupon_id ? await getCoupon(row.coupon_id) : null;
+        if (!coupon || !canManageCoupon(profile,coupon)) return json(403,{ok:false,error:'담당 지역의 쿠폰 기록만 삭제할 수 있습니다.'});
+      }
+    }
     const deletedIds = [];
     for (const id of ids) {
       const removed = await deleteOne(id);

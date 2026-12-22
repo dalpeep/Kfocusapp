@@ -186,7 +186,27 @@ function applyAdminRegionUI() {
     const role = window.ADMIN_ROLE || '';
     document.documentElement.dataset.dtmAdminRole = role;
     const scopeLabel = document.getElementById('regionalAdminScope');
-    if (scopeLabel) scopeLabel.textContent = role === 'regional_editor' ? `${window.ADMIN_AREA === 'colorado' ? 'Colorado' : 'Dallas'} 지역 관리자` : '';
+    if (scopeLabel) scopeLabel.textContent = role === 'regional_editor' ? '지역 관리자' : '';
+    if (role === 'regional_editor') {
+        document.title = '관리자 센터';
+        const brandTitle = document.querySelector('.brand-title');
+        const brandMark = document.querySelector('.brand-mark');
+        if (brandTitle) brandTitle.textContent = '관리자 센터';
+        if (brandMark) brandMark.textContent = 'A';
+        for (const id of ['openDallasHome', 'openColoradoHome']) {
+            const btn = document.getElementById(id);
+            if (btn) btn.textContent = '홈 보기';
+        }
+        for (const id of ['boardTypeFilter','board_type']) {
+            const select = document.getElementById(id);
+            if (select) for (const opt of select.options) {
+                if (opt.value === 'life') opt.textContent = '지역 생활정보';
+                if (opt.value === 'guide') opt.textContent = '지역 가이드';
+            }
+        }
+        document.querySelectorAll('[data-regional-text]').forEach(el => { el.textContent = el.dataset.regionalText; });
+        document.querySelectorAll('[data-regional-placeholder]').forEach(el => { el.placeholder = el.dataset.regionalPlaceholder; });
+    }
     const aiSearchAdminNav = document.getElementById('aiSearchAdminNav');
     if (aiSearchAdminNav) aiSearchAdminNav.style.display = role === 'super_admin' ? '' : 'none';
     const areaRaw = window.ADMIN_AREA || '';
@@ -221,7 +241,7 @@ function applyAdminRegionUI() {
                 area === 'dallas' ? 'Dallas' : 'Denver';
 
             pageDesc.textContent =
-                `${cityLabel} 지역 업소를 조회하고 수정/추가할 수 있습니다.`;
+                '업소 정보를 조회하고 수정·추가할 수 있습니다.';
         }
     }
 	    // 지역 관리자는 관리자 계정 관리 메뉴와 화면 숨김
@@ -256,8 +276,7 @@ function applyAdminRegionUI() {
             const el = document.getElementById(id);
             if (!el) return;
 
-            const label =
-                area === 'dallas' ? 'Dallas' : 'Denver';
+            const label = '담당 지역';
 
             if (el.tagName === 'SELECT') {
                 el.innerHTML = `
@@ -421,7 +440,7 @@ function setPageMeta() {
   };
   const [t, d] = titleMap[currentSection] || titleMap.business;
   safeText('pageTitle', t);
-  safeText('pageDesc', window.ADMIN_ROLE === 'regional_editor' ? `${window.ADMIN_AREA === 'colorado' ? 'Colorado' : 'Dallas'} 지역 · ${d}` : d);
+  safeText('pageDesc', window.ADMIN_ROLE === 'regional_editor' && currentSection === 'business' ? '업소 정보를 조회하고 수정·추가합니다.' : d);
 }
 function makeUploadPath(file, folder = 'uploads') {
   const bucket = cfg.STORAGE_BUCKET || 'public-images';
@@ -3230,11 +3249,18 @@ function v243EntryStatusBadge(status){
 }
 
 
+function regionalCouponIds(){
+  const area = String(window.ADMIN_AREA || '').trim().toLowerCase();
+  if (window.ADMIN_ROLE !== 'regional_editor' || !area || area === 'all') return new Set();
+  return new Set((coupons || []).filter(c => {
+    const region = String(c.region || c.area || '').trim().toLowerCase();
+    return region === area;
+  }).map(c => String(c.id)));
+}
 function getFilteredCouponRedemptions(){
   const q = (document.getElementById('couponRedemptionSearch')?.value || '').trim().toLowerCase();
   const regional = window.ADMIN_ROLE === 'regional_editor';
-  const localBusinessIds = new Set(businesses.filter(b => b.region === getAppRegion()).map(b => String(b.id)));
-  const localCouponIds = new Set(coupons.filter(c => localBusinessIds.has(String(c.business_id))).map(c => String(c.id)));
+  const localCouponIds = regionalCouponIds();
   return couponRedemptions.filter(r=>{
     if (regional && !localCouponIds.has(String(r.coupon_id))) return false;
     const hay = [
@@ -3392,7 +3418,7 @@ async function loadCouponRedemptions(){
     return;
   }
 
-  couponRedemptions = data || [];
+  couponRedemptions = window.ADMIN_ROLE === 'regional_editor' ? (data || []).filter(r => regionalCouponIds().has(String(r.coupon_id))) : (data || []);
   const rows = getFilteredCouponRedemptions();
 
   if(summary){
@@ -3510,6 +3536,11 @@ function normalizeAdminBoardType(t='') {
   return 'notice';
 }
 function boardLabel(t) {
+  if (window.ADMIN_ROLE === 'regional_editor') {
+    const type = String(t || '').toLowerCase();
+    if (type === 'life' || type === 'news') return '지역 생활정보';
+    if (type === 'guide') return '지역 가이드';
+  }
   return { notice: '행사안내', life: '달라스 라이프', guide: '달라스 가이드', business_story: '업소탐방', event: '행사안내', news: '달라스 라이프', job: '비즈니스', realestate: '비즈니스', rent: '비즈니스', sale: '비즈니스' }[String(t || '').toLowerCase()] || '행사안내';
 }
 
@@ -4138,7 +4169,7 @@ function renderBoardList(items) {
         ${thumb}
         <div>
           <div class="biz-title">${row.is_pinned===true?'📌 ':''}${row.is_alert_notice===true?'📣 ':''}${esc(row.title || '게시글')}</div>
-          <div class="biz-meta">${esc(boardLabel(row.type))}${row.subtype ? ' · ' + esc(boardSubtypeLabel(row.subtype)) : ''} · ${esc(row.region || 'colorado')} ${row.is_alert_notice===true?'· 달타운 공지 ':''}${row.is_active === false ? '· 비활성' : ''}</div>
+          <div class="biz-meta">${esc(boardLabel(row.type))}${row.subtype ? ' · ' + esc(boardSubtypeLabel(row.subtype)) : ''}${window.ADMIN_ROLE === 'regional_editor' ? '' : ' · ' + esc(row.region || 'colorado')} ${row.is_alert_notice===true?(window.ADMIN_ROLE === 'regional_editor' ? '· 메인 공지 ' : '· 달타운 공지 '):''}${row.is_active === false ? '· 비활성' : ''}</div>
           <div class="biz-meta">${linkedBiz ? '연결 업소: ' + esc(linkedBiz.name_ko || linkedBiz.name_en || linkedBiz.id) : esc(period)}</div>
           <div class="biz-meta">${esc(row.address || row.phone || (row.content || '').slice(0, 80))}</div>
         </div>
@@ -10614,7 +10645,7 @@ console.info('[DalTownMap Admin] P127C modal visibility fix loaded');
     ['business','업소 목록'],
     ['coupon','쿠폰'],
     ['map','지도'],
-    ['guide','달라스 가이드'],
+    ['guide',window.ADMIN_ROLE === 'regional_editor' ? '지역 가이드' : '달라스 가이드'],
     ['home','홈']
   ];
 
@@ -10702,8 +10733,8 @@ console.info('[DalTownMap Admin] P127C modal visibility fix loaded');
       options=INTERNAL_PAGES;
       useSelect=true;
     }else if(type==='guide'){
-      label.textContent='달라스 가이드 항목';
-      help.textContent='연결할 달라스 가이드 세부 항목을 선택합니다.';
+      label.textContent=window.ADMIN_ROLE === 'regional_editor' ? '지역 가이드 항목' : '달라스 가이드 항목';
+      help.textContent=window.ADMIN_ROLE === 'regional_editor' ? '연결할 지역 가이드 세부 항목을 선택합니다.' : '연결할 달라스 가이드 세부 항목을 선택합니다.';
       options=guideOptions();
       console.info('[P132A guide options]',{count:options.length,items:options.slice(0,10)});
       if(!options.length) options=[['','등록된 가이드 항목이 없습니다']];
@@ -10896,7 +10927,7 @@ console.info('[DalTownMap Admin] P132A guide picker reads boards[] loaded');
 
     const label=$('p131LinkPickerLabel');
     const help=$('p131LinkPickerHelp');
-    if(label) label.textContent='달라스 가이드 연결';
+    if(label) label.textContent=window.ADMIN_ROLE === 'regional_editor' ? '지역 가이드 연결' : '달라스 가이드 연결';
     if(help) help.textContent=`먼저 하부 게시판을 선택한 뒤 연결할 게시글을 선택합니다. 현재 ${rows.length}개`;
 
     console.info('[P132B guide hierarchy]',{
@@ -12235,6 +12266,7 @@ loadCouponRedemptions=async function(){
 // ===== V244 오늘의 달타운맵 운영 안내 =====
 (function(){
   function mountV244TodayAdmin(){
+    if (window.ADMIN_ROLE !== 'super_admin') return;
     if(document.getElementById('v244TodayAdmin')) return;
     const couponList=document.getElementById('couponList')||document.getElementById('couponAdminList');
     if(!couponList||!couponList.parentElement)return;
@@ -12341,6 +12373,15 @@ async function loadV251CouponCampaignHistory(){
   try{
     let rows=[];
 
+    const regional = window.ADMIN_ROLE === 'regional_editor';
+    const localIds = regionalCouponIds();
+    if (regional) {
+      const results = await Promise.allSettled([...localIds].map(coupon_id =>
+        couponCampaignAdminRequest({action:'list', coupon_id})
+      ));
+      rows = results.flatMap(r => r.status === 'fulfilled' && Array.isArray(r.value?.entries) ? r.value.entries : [])
+        .filter(r => localIds.has(String(r.coupon_id)));
+    } else if (window.ADMIN_ROLE === 'super_admin') {
     // V252:
     // 우선 list_all을 시도합니다. 구버전 Netlify Function이면 coupon_id 오류가 나므로
     // 등록된 쿠폰을 하나씩 list 호출하여 모든 발급/응모 내역을 합칩니다.
@@ -12376,6 +12417,7 @@ async function loadV251CouponCampaignHistory(){
       rows.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
     }
 
+    }
     const couponMap=new Map((coupons||[]).map(c=>[String(c.id),c]));
     const groups=new Map();
 
