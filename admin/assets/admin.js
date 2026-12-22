@@ -395,6 +395,7 @@ function switchSection(section) {
   });
   setPageMeta();
   if (section === 'businessEmailQa') refreshCampaignAddressList?.();
+  if (section === 'popup') window.V220PopupAdmin?.mount();
 
   if (section === 'couponRedemptions' && typeof loadCouponRedemptions === 'function') {
     loadCouponRedemptions();
@@ -431,6 +432,7 @@ function setPageMeta() {
     board: ['커뮤니티 관리자', '지역소식 / 라이프 / 비즈니스 글을 관리합니다.'],
     newsroom: ['AI 운영센터', '수집부터 AI 기사 작성과 게시까지 관리자 화면에서 처리합니다.'],
 	banners: ['배너 관리자', '메인 스폰서 배너를 등록/수정/삭제합니다.'],
+    popup: ['팝업 관리', '메인 팝업 이미지와 영상, 노출 순서 및 빈도를 관리합니다.'],
     requests: ['신청 관리', '업소·소유권·정보 수정·쿠폰·이벤트 신청과 광고 문의를 확인합니다.'],
     businessEmailQa: ['업소 이메일 발송 관리', '등록 이메일과 캠페인, 수신 거부 및 반송 상태를 확인합니다.'],
     trafficSources: ['유입 분석', '신문·플라이어·SNS 등 홍보 경로별 유입을 확인합니다.'],
@@ -11044,7 +11046,7 @@ console.info('[DalTownMap Admin] P132A guide picker reads boards[] loaded');
     $('pvUpload')?.addEventListener('click',uploadPromoVideo);
     $('pvSave')?.addEventListener('click',savePromoVideoSetting);
     $('pvPreview')?.addEventListener('click',()=>window.open('/?promo_preview=1','_blank','noopener'));
-    loadPromoVideoSetting();
+    // The current multi-popup manager loads on entry, not on every admin page.
   },1000));
   window.V181PromoVideoAdmin={load:loadPromoVideoSetting,upload:uploadPromoVideo,save:savePromoVideoSetting};
 })();
@@ -11417,7 +11419,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 // V201 popup image controls
 document.addEventListener('DOMContentLoaded',()=>{
   setTimeout(()=>{
-    const panel=[...document.querySelectorAll('section,.panel')].find(x=>(x.textContent||'').includes('팝업 영상')||(x.textContent||'').includes('팝업 미디어'));
+    const panel=document.getElementById('section-popup');
     const title=document.getElementById('pvTitle');
     if(!panel||!title)return;
     if(!document.getElementById('pvMediaType')){
@@ -11496,9 +11498,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     document.head.appendChild(s);
   }
   function mount(){
+    if(window.ADMIN_ROLE!=='super_admin')return false;
     if(el('v218PopupAdmin'))return true;
-    const anchor=el('pvTitle');
-    const panel=anchor?.closest('section,.panel')||[...document.querySelectorAll('section,.panel')].find(x=>(x.textContent||'').includes('팝업 영상')||(x.textContent||'').includes('팝업 미디어'));
+    const panel=el('section-popup');
     if(!panel)return false;
     ensureStyles(); legacyNodesHide();
     const box=document.createElement('div'); box.id='v218PopupAdmin';box.className='v218-popup-admin';
@@ -11592,9 +11594,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       loadedConfig=home_config;state.updated_at=now;alert(`팝업 ${items.length}개와 ${state.mode==='visit_sequential'?'접속 순차':state.mode==='visit_random'?'접속 랜덤':'날짜 기준 순차'} 로테이션 설정을 저장했습니다.`);
     }catch(e){console.error('[V218 popup save]',e);alert('팝업 설정 저장 실패: '+(e.message||e));}finally{if(btn){btn.disabled=false;btn.textContent='전체 설정 저장';}}
   }
-  function boot(){let tries=0;const t=setInterval(()=>{if(mount()||++tries>20)clearInterval(t)},400);}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-  window.V220PopupAdmin={load,save:saveAll};
+  window.V220PopupAdmin={mount,load,save:saveAll};
 })();
 
 
