@@ -17,7 +17,7 @@
   <script src="/assets/request-coordinator.js?v=1"></script>
   <script src="/assets/pagination.js?v=1"></script>
   <script src="/assets/home-selection.js?v=issue152-ranked-home"></script>
-  <script type="module" src="assets/admin.js?v=admin-nav-191"></script>
+  <script type="module" src="assets/admin.js?v=regional-nav-192"></script>
   <script type="module" src="assets/event-routines.js?v=86.0-alert-business-fallback"></script>
   <script type="module" src="assets/newsroom-test.js?v=59.0"></script>
   <script type="module" src="assets/ai-studio.js?v=24.1.0"></script>
@@ -103,6 +103,17 @@
  #section-requests .application-table td:last-child{grid-column:1/-1;justify-items:end}
 }
 </style>
+<style id="regional-admin-navigation-style">
+/* Default to hidden until the authenticated role is resolved. This also covers dynamically added sections. */
+html:not([data-dtm-admin-role="super_admin"]):not([data-dtm-admin-role="regional_editor"]) #adminNav,
+html:not([data-dtm-admin-role="super_admin"]):not([data-dtm-admin-role="regional_editor"]) .admin-section,
+html[data-dtm-admin-role="regional_editor"] #adminNav .nav-item:not(:is([data-section="business"],[data-section="coupon"],[data-section="couponRedemptions"],[data-section="slide"],[data-section="banners"],[data-section="requests"],[data-section="board"],[data-section="communityAdmin"])),
+html[data-dtm-admin-role="regional_editor"] .admin-section:not(:is(#section-business,#section-coupon,#section-couponRedemptions,#section-slide,#section-banners,#section-requests,#section-board,#section-communityAdmin)),
+html[data-dtm-admin-role="regional_editor"] #adminNav .nav-group-title,
+html[data-dtm-admin-role="regional_editor"] #adminBuildMarker { display:none !important; }
+#regionalAdminScope { display:none; }
+html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block; color:inherit; font-weight:700; padding:8px 12px; }
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -115,6 +126,7 @@
         </div>
       </div>
 
+      <div id="regionalAdminScope" role="status"></div>
       <nav class="nav" id="adminNav">
         <div class="nav-group-title">통합 운영</div>
         <button class="nav-item active" data-section="dashboard">운영 대시보드 <span class="nav-badge">BETA</span></button>

@@ -149,6 +149,7 @@ function getAppCity() {
 }
 
 function getAppRegion() {
+    if (window.ADMIN_ROLE === 'regional_editor' && window.ADMIN_AREA) return window.ADMIN_AREA;
     const cfg = getConfig();
 
     return String(
@@ -177,8 +178,15 @@ function isSingleCityMode() {
 
     return value === true || value === 'true';
 }
+const REGIONAL_ADMIN_SECTIONS = new Set(["business","coupon","couponRedemptions","slide","banners","requests","board","communityAdmin"]);
+function canOpenAdminSection(section, role = window.ADMIN_ROLE) {
+    return role === 'super_admin' || (role === 'regional_editor' && REGIONAL_ADMIN_SECTIONS.has(section));
+}
 function applyAdminRegionUI() {
     const role = window.ADMIN_ROLE || '';
+    document.documentElement.dataset.dtmAdminRole = role;
+    const scopeLabel = document.getElementById('regionalAdminScope');
+    if (scopeLabel) scopeLabel.textContent = role === 'regional_editor' ? `${window.ADMIN_AREA === 'colorado' ? 'Colorado' : 'Dallas'} 지역 관리자` : '';
     const aiSearchAdminNav = document.getElementById('aiSearchAdminNav');
     if (aiSearchAdminNav) aiSearchAdminNav.style.display = role === 'super_admin' ? '' : 'none';
     const areaRaw = window.ADMIN_AREA || '';
@@ -240,7 +248,8 @@ function applyAdminRegionUI() {
         const regionSelectIds = [
             'regionFilter',
             'region',
-            'board_region'
+            'board_region',
+            'bnRegion'
         ];
 
         regionSelectIds.forEach((id) => {
@@ -339,12 +348,14 @@ function fromLocal(v) {
   return v ? (globalThis.DtmDallasTime.zonedLocalToIso(v)||null) : null;
 }
 function currentRegionScope() {
+  if (window.ADMIN_ROLE === 'regional_editor') return getAppRegion();
   return qs('regionFilter')?.value || 'all';
 }
 function setStatus(text) {
   safeText('statusPill', text);
 }
 function switchSection(section) {
+  if (!canOpenAdminSection(section)) return;
   if (section === 'adminMail' && applicationScope?.role !== 'super_admin') return;
   if (section === 'businessEmailQa' && !qs('section-businessEmailQa')) return;
   qs('adminMailTab')?.setAttribute('aria-pressed', String(section === 'adminMail'));
@@ -410,7 +421,7 @@ function setPageMeta() {
   };
   const [t, d] = titleMap[currentSection] || titleMap.business;
   safeText('pageTitle', t);
-  safeText('pageDesc', d);
+  safeText('pageDesc', window.ADMIN_ROLE === 'regional_editor' ? `${window.ADMIN_AREA === 'colorado' ? 'Colorado' : 'Dallas'} 지역 · ${d}` : d);
 }
 function makeUploadPath(file, folder = 'uploads') {
   const bucket = cfg.STORAGE_BUCKET || 'public-images';
@@ -1423,7 +1434,7 @@ async function approveBusinessRequest(id){
   setVal('description', req.message || '');
 
   // 기본값
-  setVal('region', 'dallas');
+  setVal('region', window.ADMIN_ROLE === 'regional_editor' ? getAppRegion() : 'dallas');
 
   alert('업소관리로 불러왔습니다.\n이미지, Area, 영업시간 등을 입력한 후 저장하세요.');
 }
@@ -1892,7 +1903,7 @@ function clearBusinessForm() {
   BUSINESS_FIELDS.forEach((id) => setVal(id, ''));
   BUSINESS_CHECKS.forEach((id) => setChecked(id, id === 'is_active'));
   setChecked('list_visible', true);
-  setVal('region', 'dallas');
+  setVal('region', window.ADMIN_ROLE === 'regional_editor' ? getAppRegion() : 'dallas');
   if (qs('imageFile')) qs('imageFile').value = '';
   selectedId = null;
   setVal('map_category',''); setVal('subcategory',''); setVal('search_keywords',''); setVal('category_ko','');
@@ -3221,7 +3232,11 @@ function v243EntryStatusBadge(status){
 
 function getFilteredCouponRedemptions(){
   const q = (document.getElementById('couponRedemptionSearch')?.value || '').trim().toLowerCase();
+  const regional = window.ADMIN_ROLE === 'regional_editor';
+  const localBusinessIds = new Set(businesses.filter(b => b.region === getAppRegion()).map(b => String(b.id)));
+  const localCouponIds = new Set(coupons.filter(c => localBusinessIds.has(String(c.business_id))).map(c => String(c.id)));
   return couponRedemptions.filter(r=>{
+    if (regional && !localCouponIds.has(String(r.coupon_id))) return false;
     const hay = [
       r.business_name,
       r.coupon_title,
@@ -4948,7 +4963,7 @@ function bindEvents() {
 
 on('refreshBtn','click', async () => {
   await Promise.all([loadBusinesses(), loadCoupons(), loadBoards(), loadSlides(), loadBusinessStats()]);
-  await loadDalpicks();
+  if (canOpenAdminSection('dalpick')) await loadDalpicks();
 
   renderSlideBusinessOptions();
   renderSlideList(filterSlides());
@@ -5420,7 +5435,7 @@ async function init() {
   switchSection(requestedMail && qs('section-businessEmailQa') ? 'businessEmailQa' : 'business');
 
   await Promise.all([loadBusinesses(), loadBusinessSpecials(), loadCoupons(), loadBanners(), loadBoards(), loadSlides(), loadBusinessStats()]);
-  await loadDalpicks();
+  if (canOpenAdminSection('dalpick')) await loadDalpicks();
   renderSlideBusinessOptions();
   renderSlideList(filterSlides());
   
