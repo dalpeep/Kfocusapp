@@ -178,7 +178,7 @@ function isSingleCityMode() {
 
     return value === true || value === 'true';
 }
-const REGIONAL_ADMIN_SECTIONS = new Set(["business","coupon","couponRedemptions","slide","banners","requests","board","communityAdmin"]);
+const REGIONAL_ADMIN_SECTIONS = new Set(["business","coupon","couponRedemptions","slide","banners","popup","requests","board","communityAdmin"]);
 function canOpenAdminSection(section, role = window.ADMIN_ROLE) {
     return role === 'super_admin' || (role === 'regional_editor' && REGIONAL_ADMIN_SECTIONS.has(section));
 }
@@ -11444,6 +11444,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   let state={enabled:true,mode:'visit_sequential',frequency:'daily',items:[],updated_at:''};
   let selected='';
   let loadedConfig={};
+  let loaded=false;
+  let loadedRegion='';
 
   const uid=()=>`popup-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
   function normalizeItem(row={},index=0){
@@ -11498,7 +11500,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     document.head.appendChild(s);
   }
   function mount(){
-    if(window.ADMIN_ROLE!=='super_admin')return false;
+    if(!canOpenAdminSection('popup'))return false;
     if(el('v218PopupAdmin'))return true;
     const panel=el('section-popup');
     if(!panel)return false;
@@ -11523,6 +11525,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       idx=(idx+step+ordered.length)%ordered.length;
       selected=ordered[idx].id;
       draw();
+      if(window.ADMIN_ROLE==='regional_editor'){el('v218Editor').scrollIntoView({block:'nearest'});return;}
       window.open(`/?promo_preview=1&promo_id=${encodeURIComponent(selected)}`,'_blank','noopener');
     };
     el('v218Preview').onclick=()=>openPreview(0);
@@ -11534,9 +11537,16 @@ document.addEventListener('DOMContentLoaded',()=>{
     load(); return true;
   }
   async function load(){
+    if(!canOpenAdminSection('popup') || !el('v218PopupAdmin'))return;
+    loaded=false; loadedRegion='';
+    for(const id of ['v218SaveAll','v218Add','v218Enabled','v218Mode','v218Frequency'])el(id).disabled=true;
     try{
-      let settings={};
-      try{const r=await newsroomEdgeCall('get_settings',{region:getAppRegion()});settings=r?.settings||{};}catch(_){const q=await supabase.from('newsroom_settings').select('home_config').eq('region',getAppRegion()).maybeSingle();if(q.error)throw q.error;settings=q.data||{};}
+      const region=getAppRegion();
+      const r=await newsroomEdgeCall('get_popup_settings',{region});
+      if(!r?.ok || r.settings?.region!==region)throw new Error('담당 지역 설정을 확인하지 못했습니다.');
+      const settings=r.settings;
+      loadedRegion=region; loaded=true;
+      for(const id of ['v218SaveAll','v218Add','v218Enabled','v218Mode','v218Frequency'])el(id).disabled=false;
       loadedConfig=(settings.home_config&&typeof settings.home_config==='object')?settings.home_config:{};
       state=normalizeConfig(loadedConfig); selected=state.items[0]?.id||''; draw();
     }catch(e){console.error('[V218 popup load]',e);const s=el('v218Editor');if(s)s.innerHTML=`<div class="v218-empty">설정 불러오기 실패: ${htmlEsc(e.message||e)}</div>`;}
@@ -11577,21 +11587,22 @@ document.addEventListener('DOMContentLoaded',()=>{
     try{const url=await uploadFileToStorage(file,isVideo?'promo-videos':'promo-images');if(!url)throw new Error('공개 URL 생성 실패');item.media_type=isVideo?'video':'image';if(isVideo)item.video_url=url;else item.image_url=url;if(el('v218UploadStatus'))el('v218UploadStatus').textContent='업로드 완료. 전체 설정 저장을 눌러 적용하세요.';draw();}catch(e){alert('업로드 실패: '+(e.message||e));}finally{if(btn){btn.disabled=false;btn.textContent='파일 업로드';}}
   }
   async function saveAll(){
+    if(!canOpenAdminSection('popup') || !loaded || loadedRegion!==getAppRegion())return alert('담당 지역 설정을 먼저 불러오세요.');
     const selectedItem=state.items.find(x=>x.id===selected);
     if(selectedItem) applyEditor(selectedItem);
     const activeBad=state.items.find(x=>x.enabled && (x.media_type==='image'?!x.image_url:!x.video_url));if(activeBad)return alert(`“${activeBad.title||'팝업'}”의 미디어 URL이 비어 있습니다.`);
     const badDate=state.items.find(x=>x.start_date&&x.end_date&&x.start_date>x.end_date);if(badDate)return alert(`“${badDate.title||'팝업'}”의 종료일이 시작일보다 빠릅니다.`);
     const btn=el('v218SaveAll');if(btn){btn.disabled=true;btn.textContent='저장 중…';}
     try{
-      let latest={};try{const r=await newsroomEdgeCall('get_settings',{region:getAppRegion()});latest=(r?.settings?.home_config&&typeof r.settings.home_config==='object')?r.settings.home_config:{};}catch(_){latest=loadedConfig||{};}
       const now=new Date().toISOString();const items=state.items.map((x,i)=>({...normalizeItem(x,i),priority:Number(x.priority||i+1)}));
       const promo_popup_settings={enabled:state.enabled,mode:state.mode,frequency:state.frequency,updated_at:now};
       // Keep a compatible promo_video object so older deployments do not break while cache clears.
       const first=items.find(x=>x.enabled)||items[0]||null;
       const promo_video=first?{enabled:state.enabled,title:first.title,videoUrl:first.media_type==='video'?first.video_url:'',imageUrl:first.media_type==='image'?first.image_url:'',mediaType:first.media_type,linkUrl:first.link_url,frequency:state.frequency,updated_at:now}:{enabled:false,frequency:state.frequency,updated_at:now};
-      const home_config={...latest,promo_popups:items,promo_popup_settings,promo_video};
-      await newsroomEdgeCall('save_settings',{region:getAppRegion(),home_config},'팝업 로테이션 설정을 저장하고 있습니다…');
-      loadedConfig=home_config;state.updated_at=now;alert(`팝업 ${items.length}개와 ${state.mode==='visit_sequential'?'접속 순차':state.mode==='visit_random'?'접속 랜덤':'날짜 기준 순차'} 로테이션 설정을 저장했습니다.`);
+      const popup_config={promo_popups:items,promo_popup_settings,promo_video};
+      const result=await newsroomEdgeCall('save_popup_settings',{region:loadedRegion,popup_config},'팝업 로테이션 설정을 저장하고 있습니다…');
+      if(!result?.ok || result.settings?.region!==loadedRegion)throw new Error('저장 결과를 확인하지 못했습니다.');
+      loadedConfig=result.settings.home_config;state.updated_at=now;alert(`팝업 ${items.length}개와 ${state.mode==='visit_sequential'?'접속 순차':state.mode==='visit_random'?'접속 랜덤':'날짜 기준 순차'} 로테이션 설정을 저장했습니다.`);
     }catch(e){console.error('[V218 popup save]',e);alert('팝업 설정 저장 실패: '+(e.message||e));}finally{if(btn){btn.disabled=false;btn.textContent='전체 설정 저장';}}
   }
   window.V220PopupAdmin={mount,load,save:saveAll};
