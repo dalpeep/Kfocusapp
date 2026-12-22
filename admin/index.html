@@ -17,7 +17,7 @@
   <script src="/assets/request-coordinator.js?v=1"></script>
   <script src="/assets/pagination.js?v=1"></script>
   <script src="/assets/home-selection.js?v=issue152-ranked-home"></script>
-  <script type="module" src="assets/admin.js?v=popup-menu-194"></script>
+  <script type="module" src="assets/admin.js?v=regional-popup-195"></script>
   <script type="module" src="assets/event-routines.js?v=86.0-alert-business-fallback"></script>
   <script type="module" src="assets/newsroom-test.js?v=59.0"></script>
   <script type="module" src="assets/ai-studio.js?v=24.1.0"></script>
@@ -107,8 +107,8 @@
 /* Default to hidden until the authenticated role is resolved. This also covers dynamically added sections. */
 html:not([data-dtm-admin-role="super_admin"]):not([data-dtm-admin-role="regional_editor"]) #adminNav,
 html:not([data-dtm-admin-role="super_admin"]):not([data-dtm-admin-role="regional_editor"]) .admin-section,
-html[data-dtm-admin-role="regional_editor"] #adminNav .nav-item:not(:is([data-section="business"],[data-section="coupon"],[data-section="couponRedemptions"],[data-section="slide"],[data-section="banners"],[data-section="requests"],[data-section="board"],[data-section="communityAdmin"])),
-html[data-dtm-admin-role="regional_editor"] .admin-section:not(:is(#section-business,#section-coupon,#section-couponRedemptions,#section-slide,#section-banners,#section-requests,#section-board,#section-communityAdmin)),
+html[data-dtm-admin-role="regional_editor"] #adminNav .nav-item:not(:is([data-section="business"],[data-section="coupon"],[data-section="couponRedemptions"],[data-section="slide"],[data-section="banners"],[data-section="popup"],[data-section="requests"],[data-section="board"],[data-section="communityAdmin"])),
+html[data-dtm-admin-role="regional_editor"] .admin-section:not(:is(#section-business,#section-coupon,#section-couponRedemptions,#section-slide,#section-banners,#section-popup,#section-requests,#section-board,#section-communityAdmin)),
 html[data-dtm-admin-role="regional_editor"] #adminNav .nav-group-title,
 html[data-dtm-admin-role="regional_editor"] #adminBuildMarker { display:none !important; }
 html:not([data-dtm-admin-role="super_admin"]) :is(.ai-guide-panel,#v244TodayAdmin) { display:none !important; }
