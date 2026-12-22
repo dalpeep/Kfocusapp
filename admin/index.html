@@ -17,7 +17,7 @@
   <script src="/assets/request-coordinator.js?v=1"></script>
   <script src="/assets/pagination.js?v=1"></script>
   <script src="/assets/home-selection.js?v=issue152-ranked-home"></script>
-  <script type="module" src="assets/admin.js?v=regional-brand-193"></script>
+  <script type="module" src="assets/admin.js?v=popup-menu-194"></script>
   <script type="module" src="assets/event-routines.js?v=86.0-alert-business-fallback"></script>
   <script type="module" src="assets/newsroom-test.js?v=59.0"></script>
   <script type="module" src="assets/ai-studio.js?v=24.1.0"></script>
@@ -147,6 +147,7 @@ html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block;
         <button class="nav-item" data-section="couponRedemptions">쿠폰 사용 내역</button>
         <button class="nav-item" data-section="slide">슬라이드 관리</button>
 		<button class="nav-item" data-section="banners">배너 관리</button>
+        <button class="nav-item" type="button" data-section="popup" aria-controls="section-popup">팝업 관리</button>
 		<button class="nav-item" data-section="requests">신청 관리</button>
 		<button class="nav-item" data-section="trafficSources">유입 분석 <span class="nav-badge">NEW</span></button>
 		<button class="nav-item" data-section="adsOps" onclick="loadAdsOps()">광고 센터 <span class="nav-badge">NEW</span></button>
@@ -1799,13 +1800,10 @@ html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block;
   </div>
 </section>
 
-    </main>
-  </div>
-
 <!-- V181 popup video admin -->
-<section id="promo-video-admin" style="margin:24px 0;padding:20px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;max-width:980px">
- <h2 style="margin-top:0">팝업 영상 관리</h2>
- <p style="color:#667085">9:16 MP4 원본을 직접 업로드합니다. Instagram 주소는 영상 아래 이동 버튼용으로만 사용합니다.</p>
+<section id="section-popup" class="admin-section" style="margin:24px 0;padding:20px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;max-width:980px">
+ <h2 style="margin-top:0">팝업 이미지·영상 관리</h2>
+ <p style="color:#667085">이미지 또는 9:16 MP4 영상을 등록하고 노출 기간, 순서와 빈도를 관리합니다.</p>
  <label style="display:flex;align-items:center;gap:8px"><input id="pvEnabled" type="checkbox"> 팝업 미디어 사용</label>
  <div style="display:grid;gap:12px;margin-top:14px">
   <label>영상 제목<input id="pvTitle" placeholder="예: 달타운맵 오픈 무료 등록 이벤트" style="display:block;width:100%;padding:10px;margin-top:6px"></label>
@@ -1822,5 +1820,7 @@ html[data-dtm-admin-role="regional_editor"] #regionalAdminScope { display:block;
   <small style="color:#667085">권장: 1080×1920(9:16), MP4(H.264), 가능하면 30MB 이하. 영상은 앱 ZIP이 아니라 Supabase Storage에 저장됩니다.</small>
  </div>
 </section>
+    </main>
+  </div>
 </body>
 </html>
