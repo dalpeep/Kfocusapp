@@ -16,8 +16,8 @@ for (const [name, hash] of Object.entries({"coupon-campaign-admin.js":"c1be27f3b
 approvedCouponFiles.set('release-baseline/community-security-patches.json','6227dc5d842607d73023e1e91fa2de7deb0b2a2e1e1e2a6f6f7a6680c7dc9990');
 const aiMenuFiles = new Map(Object.entries({"ai-search/ads.js":"452e8f5663bdeb5e54977df7b3d662ac59eac20cdfa3295e4879f9afa9902ef8","ai-search/ads.html":"29d48e1f04767276038f2c491aa7a813c6453becf619a451171c580e989650bf","ai-search/index.html":"36fe6eedccc9eb869168cd1175754728cd526727accfd9937fc3a0d7b44970e9","ai-search/manage.html":"8f1e64a0a1c6aa704363f10c62584658b0e0ec63fcf84359af5572b38f9337c8","ai-search/manage.js":"4086816fa5750530ccaad656e71700ea302c733e226c225c51b8a2050c9b317a","ai-search/off.css":"e40fa7fc340195052bfe97a51d6b92dc7af85674f317904d3532b45f6b8a8958","ai-search/session.js":"d514af3eb3074737fca3b7470e4e98ffcba9d9082ed9bf3a6f6231aca732e8fb","ai-search/ui.css":"a29bdff82191890436bce406757bdbe6c7570d796dda7d21322031da201a6307","ai-search/ui.js":"7be6fd6b5983fda49373a5b96a48ecb3d057383c6dfc73e68137753e3964cf18","ai-search/home.js":"9ca5cd51766ab4f2a6920b19b62594ce882907ce470772fbc8549e2281bd9a5f","ai-search/home.css":"f1e4422a6a483c07a9bce99187bdea97ece4d5c825bb86cfa7df59ca5e483126","ai-search/cards.css":"1b63e0bac44058f7ba541c99b164f788c510e50ea62e73dcc2ebec370cb473a7","ai-search/suggestions.mjs":"89d3c9d26b3b07bee8e8337e630bc941fa2387b5fba823038875a89a3e80cbbb","ai-search/voice.mjs":"9db820628f2b912845c60e0379fe8fc4ae1c888abe44f6a3a5b435c7e91eb9dd"}));
 const couponDraft = process.env.CONTEXT === 'production' && process.env.BRANCH === 'main';
-const couponSourceParent = '2c73e2bde92e6abc0a492b3d6c12d833aa680a58';
-const couponTree = '069e8664aa5ca24f89731591048619eec9d122cf9fefa8e40d011c96fe8bdcbf';
+const couponSourceParent = '7169a409b23b7c1c1d563514fa37d7c27870acff';
+const couponTree = '47281bb8b4f5fe9cd956557ae8b98674c5735b460b73894466e29aa174d5e78b';
 let stage='context';
 try {
   if(!couponDraft||process.env.SITE_ID!==baseline.siteId)throw Error();
